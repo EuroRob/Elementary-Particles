@@ -1,7 +1,7 @@
 ---
 # =============================================================================
 # Elementary Particle: backup
-# File: IaC/services/platform/backup/service.yaml
+# File: services/platform/backup/service.yaml
 #
 # Backup strategy for the elementary particles homelab.
 # Engine: Restic — deduplicating, encrypted, S3-compatible.

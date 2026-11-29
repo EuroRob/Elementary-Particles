@@ -1,7 +1,7 @@
 ---
 # =============================================================================
 # Elementary Particle: traefik
-# File: IaC/services/platform/traefik/service.yaml
+# File: services/platform/traefik/service.yaml
 #
 # Role in the stack:
 #   Single entry-point for ALL internal HTTPS traffic.
@@ -42,8 +42,8 @@ tags:
 deployment:
   platform: docker
   deployment_target: web-01
-  compose_file: IaC/services/platform/traefik/docker-compose.yml
-  static_config: IaC/services/platform/traefik/traefik.yml
+  compose_file: services/platform/traefik/docker-compose.yml
+  static_config: services/platform/traefik/traefik.yml
   dynamic_config_dir: /etc/traefik/dynamic/   # watched by file provider
   certs_dir: /etc/traefik/certs/
 

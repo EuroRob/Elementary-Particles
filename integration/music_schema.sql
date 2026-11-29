@@ -549,7 +549,7 @@ CREATE INDEX IF NOT EXISTS idx_annotations_audio      ON music.annotations (audi
 
 -- ============================================================================
 -- Musician Platform phase 1 (2026-10-08): songs as the hub.
--- See IaC/docs/MUSICIAN_PLATFORM.md. Decisions: ChordPro lives in git
+-- See docs/MUSICIAN_PLATFORM.md. Decisions: ChordPro lives in git
 -- (Forgejo owner/songbook) — Postgres only INDEXES it (song_documents); song
 -- membership is suggested by gpu-01's local LLM (song_suggest.py) and
 -- confirmed by a human; files under 6 s are excluded from both.

@@ -1,5 +1,5 @@
 ---
-# code_partner -- DOMO's code partner on code-01 (IaC/docs/CODE_PARTNER.md).
+# code_partner -- DOMO's code partner on code-01 (docs/CODE_PARTNER.md).
 # systemd + venv, no Docker: the unit pins egress to gpu-01, git-01 and web-01.
 
 - name: "[code_partner] Pull Vault -- Forgejo key (bot domo-coder)"

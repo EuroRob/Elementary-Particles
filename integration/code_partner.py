@@ -1,5 +1,5 @@
 """
-code-partner -- DOMO at the workbench (IaC/docs/CODE_PARTNER.md).
+code-partner -- DOMO at the workbench (docs/CODE_PARTNER.md).
 
 A coding partner that runs entirely in the house: the model is gpu01-primary on
 gpu-01, the repo is a clone on code-01, the voice is DOMO's (app -> gateway ->

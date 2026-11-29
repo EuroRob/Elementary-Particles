@@ -2,7 +2,7 @@
 # =============================================================================
 # Role: syncthing — a receive-only Syncthing peer on a NAS (first: nas-02).
 # the owner's Live projects: Mac (send only) -> nas-02 (receive only) -> DATAGRID.
-# Guide: IaC/docs/SYNCTHING_LIVE_PROJECTS.md
+# Guide: docs/SYNCTHING_LIVE_PROJECTS.md
 #
 # LAN only: no global discovery, no relays, no NAT traversal, no usage or crash
 # reporting; the Mac reaches nas-02 at its static address. The web GUI listens

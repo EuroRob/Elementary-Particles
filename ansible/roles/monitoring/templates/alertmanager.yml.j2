@@ -44,6 +44,17 @@ route:
       receiver: ha-bridge-only
       continue: false
 
+    # IoT watch (2026-11-17): the informational alerts go to Matrix only and
+    # repeat daily. Before this they fanned out to the phone through
+    # ha-bridge, re-sent in full every time one device joined the group.
+    # IotUnknownDevice and IotVolumeSpike still reach the phone.
+    - matchers:
+        - alertname=~"IotNewPeer|IotDeviceSilent|IotWatchExporterDown"
+      receiver: n8n-matrix-only
+      group_interval: 1h
+      repeat_interval: 24h
+      continue: false
+
     # Suppress per-camera Frigate alerts for all cameras except doorcam.
     # Rewritten 2026-09-29: the previous version could never match (regex
     # under `match:`, label `camera` instead of Frigate's `camera_name`) and

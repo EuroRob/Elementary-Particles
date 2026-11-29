@@ -1,0 +1,29 @@
+# Loki (2026-11-22), its own compose project so it deploys without the main
+# monitoring stack (playbooks/deploy_loki.yml). Joins the existing "monitoring"
+# network: Grafana reads it as http://loki:{{ loki_port }}, its ruler sends to
+# http://alertmanager:{{ alertmanager_port }}. Port published: Alloy pushes from other hosts.
+services:
+  loki:
+    image: "{{ loki_image }}"
+    container_name: loki
+    restart: unless-stopped
+    mem_limit: {{ loki_memory_limit }}
+    mem_reservation: 256m
+    networks:
+      - monitoring
+    ports:
+      - "{{ loki_port }}:{{ loki_port }}"
+    volumes:
+      - "{{ monitoring_compose_dir }}/loki-config.yml:/etc/loki/config.yml:ro"
+      - "{{ loki_rules_dir }}:/etc/loki/rules:ro"
+      - "{{ loki_data_dir }}:/loki"
+    command:
+      - "-config.file=/etc/loki/config.yml"
+    labels:
+      app.managed-by: "elementary-particles"
+      app.service: "loki"
+
+networks:
+  monitoring:
+    external: true
+    name: monitoring

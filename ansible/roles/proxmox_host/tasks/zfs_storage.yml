@@ -63,6 +63,30 @@
   tags: [zfs, arc]
 
 # ---------------------------------------------------------------------------
+# SPL slab size (2026-11-27): objects per SPL slab. Read when spl.ko loads
+# (from the initramfs), so a change takes effect at the next reboot only.
+# Why: on Linux 7.0+ with ZFS < 2.4.5, growing a zio_buf_comb_* cache asks
+# vmalloc for 0.5-8 MiB slabs; the high-order first attempt wakes kswapd at
+# order 8+, and on a fragmented host kswapd swaps out guest RAM with GBs free
+# (openzfs/zfs#18893, fixed upstream by #19276 + #19935, not yet released).
+# 1 object per slab keeps those requests near order 5-6. Remove once the host
+# runs a ZFS release with both fixes.
+# ---------------------------------------------------------------------------
+- name: "ZFS: SPL objects per slab (spl.conf)"
+  ansible.builtin.copy:
+    dest: /etc/modprobe.d/spl.conf
+    content: |
+      # SPL slab size — set by Ansible (proxmox_host role, pve_spl_kmem_cache_obj_per_slab)
+      # Smaller slabs avoid order-8 kswapd wakeups on Linux 7.0 (openzfs/zfs#18893).
+      options spl spl_kmem_cache_obj_per_slab={{ pve_spl_kmem_cache_obj_per_slab | int }}
+    owner: root
+    group: root
+    mode: "0644"
+  when: pve_spl_kmem_cache_obj_per_slab | int > 0
+  notify: update_initramfs
+  tags: [zfs, spl]
+
+# ---------------------------------------------------------------------------
 # ZFS performance: always-on scrubs (weekly cron)
 # ---------------------------------------------------------------------------
 - name: "ZFS: Configure weekly scrub cron for each enabled pool"

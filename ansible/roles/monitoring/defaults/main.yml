@@ -19,6 +19,17 @@ alertmanager_image:       "prom/alertmanager:{{ alertmanager_version }}"
 alertmanager_port:        9093
 alertmanager_data_dir:    "/opt/monitoring/alertmanager-data"
 alertmanager_rules_dir:   "/opt/monitoring/rules"
+
+# Loki (2026-11-22): journal logs from Alloy on each host (Roles/alloy).
+# Its rules live in their own directory: Prometheus loads every file in
+# alertmanager_rules_dir and would fail on LogQL.
+loki_version:             "3.5.9"
+loki_image:               "grafana/loki:{{ loki_version }}"
+loki_port:                3100      # published on web-01: Alloy pushes here
+loki_data_dir:            "/opt/monitoring/loki"
+loki_rules_dir:           "/opt/monitoring/loki-rules"
+loki_retention:           "720h"    # 30 days, docs/LOGS_AND_WATCHDOG_PLAN.md D2 (proposed)
+loki_memory_limit:        "800m"    # D1, decided 2026-11-21: if it does not fit, move Loki, do not raise this
 # n8n workflow with a webhook trigger at this path formats the Alertmanager payload
 # and posts to the "🚨 System Alerts" Matrix room (!EXAMPLEROOMID0000:home.example.org).
 alertmanager_n8n_webhook_url: "http://n8n:5678/webhook/alertmanager"

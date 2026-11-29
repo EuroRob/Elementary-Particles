@@ -1,6 +1,6 @@
 # =============================================================================
 # Traefik v3 — Static Configuration
-# File: IaC/services/platform/traefik/traefik.yml
+# File: services/platform/traefik/traefik.yml
 # Deployed to: /etc/traefik/traefik.yml on web-01
 # =============================================================================
 

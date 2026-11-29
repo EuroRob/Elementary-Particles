@@ -46,7 +46,7 @@ automation.
 ## Consequences
 
 - All OPNSense configuration lives in Ansible roles under
-  `ansible/Roles/opnsense/`
+  `ansible/roles/opnsense/`
 - Static route `10.8.0.0/24 → vpn-01` added by `static_routes.yml` — this was
   the missing piece causing WireGuard return-path failures (see
   `incidents/` for context)

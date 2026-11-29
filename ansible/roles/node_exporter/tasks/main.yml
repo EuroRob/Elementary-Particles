@@ -52,3 +52,54 @@
     enabled: true
     state: started
   tags: [node_exporter]
+
+# ---- openipmi: installed as a Recommends, fails on every host without IPMI ----
+# prometheus-node-exporter recommends prometheus-node-exporter-collectors, which
+# pulls in openipmi. On a VM or a consumer board there is no IPMI device, so
+# its init script fails at every boot and the unit sits "failed" (15 hosts on
+# 2026-11-23, and the kernel smoke test's units check failed on scout-01).
+# Disabled only where the kernel exposes no IPMI interface; a host with a real
+# BMC keeps it.
+- name: "[openipmi] Is the openipmi service installed?"
+  ansible.builtin.stat:
+    path: /etc/init.d/openipmi
+  register: _openipmi_init
+  tags: [node_exporter, openipmi]
+
+- name: "[openipmi] Does this host have an IPMI interface?"
+  ansible.builtin.find:
+    paths: [/dev, /sys/class/ipmi]
+    patterns: ["ipmi*"]
+    file_type: any
+  register: _ipmi_dev
+  when: _openipmi_init.stat.exists
+  tags: [node_exporter, openipmi]
+
+- name: "[openipmi] Disable openipmi where there is no IPMI interface"
+  ansible.builtin.systemd:
+    name: openipmi
+    enabled: false
+    state: stopped
+  when:
+    - _openipmi_init.stat.exists
+    - _ipmi_dev.matched == 0
+  tags: [node_exporter, openipmi]
+
+- name: "[openipmi] Is the unit in the failed state?"
+  ansible.builtin.command: systemctl is-failed --quiet openipmi.service
+  register: _openipmi_failed
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when:
+    - _openipmi_init.stat.exists
+    - _ipmi_dev.matched == 0
+  tags: [node_exporter, openipmi]
+
+- name: "[openipmi] Clear its failed state"
+  ansible.builtin.command: systemctl reset-failed openipmi.service
+  when:
+    - _openipmi_init.stat.exists
+    - _ipmi_dev.matched == 0
+    - _openipmi_failed.rc == 0
+  tags: [node_exporter, openipmi]

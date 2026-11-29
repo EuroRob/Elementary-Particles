@@ -18,7 +18,7 @@ And that's the real reason I keep going late at night. A feature which makes my 
 
 The other half is the joy of building. Wiring a dozen open source projects into one system, writing the missing pieces myself, breaking things and learning why: that's the r/homelab spirit, and AI has made it more fun than ever. Local models take care of the household AI work, so my family's data stays at home and I can now build in an evening what used to take a month of weekends.
 
-Where it's heading is a full-blown private AI concierge, with a separate agent for each person in the household. It curates my photos and music recordings, automates the house, watches for bad weather, helps with workouts and recipes, and warns me when it predicts a problem. It boils the news down to what's useful, keeps me company while creating music, and helps plan trips. It even scouts for job opportunities and the latest tech trends. It grows one small piece at a time, and there's always more in the pipeline.
+Where it's heading is a full-blown private AI concierge, with a separate agent for each person in the household. It curates my photos and music recordings, automates the house, watches for bad weather, helps with workouts and recipes, and warns me when it predicts a problem. It boils the news down to what's useful, keeps me company while creating music, and helps plan trips. It even scouts for the latest tech trends. It grows one small piece at a time, and there's always more in the pipeline.
 
 I build this with Claude Code and a local code partner. I decide what gets built, and I review and merge every change. The sections below show how the agents are kept in check.
 
@@ -26,7 +26,7 @@ I build this with Claude Code and a local code partner. I decide what gets built
 
 For the family: files, calendars and contacts (Nextcloud), photos (Immich), movies and music
 (Jellyfin), scanned documents (Paperless-ngx), a wiki (Outline), recipes (Tandoor), household
-finances (Firefly III), workouts (WGER) and the smart home (Home Assistant with Frigate cameras and Alarmo).
+finances (Firefly III), workouts (WGER) and the smart home (Home Assistant).
 Behind them sit the AI concierge, a music studio toolset and the news and travel helpers as well as a journal app.
 
 Under the hood: Proxmox, Terraform, Ansible, Vault, Traefik with Authelia single sign-on,

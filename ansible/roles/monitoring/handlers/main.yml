@@ -59,3 +59,15 @@
     cmd: docker restart otel-collector
   changed_when: true
   failed_when: false   # first deploy: container doesn't exist yet; compose-up creates it fresh
+
+# Loki (tasks/loki.yml). Single-file bind mounts: a restart, not a reload.
+- name: restart loki
+  ansible.builtin.command:
+    cmd: docker restart loki
+  changed_when: true
+
+# Grafana reads datasource provisioning only at startup.
+- name: restart grafana
+  ansible.builtin.command:
+    cmd: docker restart grafana
+  changed_when: true

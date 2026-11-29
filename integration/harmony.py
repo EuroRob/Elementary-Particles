@@ -2,7 +2,7 @@
 harmony.py — Musician Platform phase 4: meter + key-relative chord
 progressions, from the stored analysis (no audio needed). Pure functions;
 music_analysis_worker.py / the catalog do the I/O. See
-IaC/docs/MUSICIAN_PLATFORM.md -> "Phase 4".
+docs/MUSICIAN_PLATFORM.md -> "Phase 4".
 
 * Chords -> Roman numerals relative to the key in force at that moment
   (local key changes, not one global key), so "Am F C G" in C and

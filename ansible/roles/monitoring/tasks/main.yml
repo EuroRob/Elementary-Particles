@@ -166,7 +166,9 @@
     src: grafana-datasources.yml.j2
     dest: "{{ monitoring_compose_dir }}/grafana/provisioning/datasources/prometheus.yml"
     mode: "0644"
-  notify: restart monitoring
+  notify:
+    - restart monitoring
+    - restart grafana     # provisioning is read at startup only
 
 - name: "[monitoring] Write Alertmanager config"
   ansible.builtin.template:
@@ -202,6 +204,27 @@
   ansible.builtin.template:
     src: rules/iot_watch.yml.j2
     dest: "{{ alertmanager_rules_dir }}/iot_watch.yml"
+    mode: "0644"
+  notify: restart monitoring
+
+- name: "[monitoring] Write host event alert rules (OOM kills)"
+  ansible.builtin.template:
+    src: rules/host_events.yml.j2
+    dest: "{{ alertmanager_rules_dir }}/host_events.yml"
+    mode: "0644"
+  notify: restart monitoring
+
+- name: "[monitoring] Write kernel promotion alert rules"
+  ansible.builtin.template:
+    src: rules/kernel.yml.j2
+    dest: "{{ alertmanager_rules_dir }}/kernel.yml"
+    mode: "0644"
+  notify: restart monitoring
+
+- name: "[monitoring] Write OSemSearch alert rules"
+  ansible.builtin.template:
+    src: rules/osemsearch.yml.j2
+    dest: "{{ alertmanager_rules_dir }}/osemsearch.yml"
     mode: "0644"
   notify: restart monitoring
 
@@ -276,6 +299,11 @@
     msg:
       - "Grafana:    https://{{ grafana_host }}"
       - "Prometheus: http://{{ ansible_host }}:{{ prometheus_port }} (internal)"
+
+# Loki (2026-11-22): its own compose project on the monitoring network, so it can be
+# deployed alone with playbooks/deploy_loki.yml (no Vault reads, nothing else touched).
+- name: "[monitoring] Loki"
+  ansible.builtin.import_tasks: loki.yml
 
 - name: "[monitoring] Self-heal watchdog timer"
   ansible.builtin.import_tasks: watchdog.yml

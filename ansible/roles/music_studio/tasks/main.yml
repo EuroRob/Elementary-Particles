@@ -343,7 +343,7 @@
   register: _music_analysis_code
 
 # studio-drift (2026-11-07): on-demand 24c/R24 timing-gap + drift check from a click recording
-# (IaC/docs/STUDIO_DRIFT.md). Runs in the music-analysis image (Vamp onset detector + numpy),
+# (docs/STUDIO_DRIFT.md). Runs in the music-analysis image (Vamp onset detector + numpy),
 # never as a service, so nothing restarts when it changes.
 - name: "[music_studio] Copy studio_drift.py"
   ansible.builtin.copy:
@@ -362,7 +362,7 @@
     mode: "0755"
     content: |
       #!/bin/sh
-      # studio-drift <Live set name | path under My Recordings | two files> -- IaC/docs/STUDIO_DRIFT.md
+      # studio-drift <Live set name | path under My Recordings | two files> -- docs/STUDIO_DRIFT.md
       # Reads the recordings read-only; reports land in {{ music_studio_compose_dir }}/drift-reports.
       set -eu
       out={{ music_studio_compose_dir }}/drift-reports
@@ -562,7 +562,7 @@
 # 05:00 patch window. Exit 1 = it found drift (a rating/note whose Beets id
 # now points at different audio) — read the log, nothing was rewritten.
 # First run is seeded by hand from labcat (see audio_identity_sync.py
-# docstring and IaC/docs/MUSIC_STUDIO.md), not by this job.
+# docstring and docs/MUSIC_STUDIO.md), not by this job.
 # ---------------------------------------------------------------------------
 # The Debian cloud image (studio-01) ships without cron; gpu-01 had it.
 - name: "[music_studio] Ensure cron installed"

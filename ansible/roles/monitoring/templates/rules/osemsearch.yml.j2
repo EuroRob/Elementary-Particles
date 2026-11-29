@@ -1,0 +1,65 @@
+{# OSemSearch (VM 106) alerts, added 2026-11-21. Service states come from
+   node_exporter's systemd collector; indexing metrics from
+   scripts/osemsearch_metrics.py (playbooks/deploy_osemsearch_metrics.yml).
+   VM 106 runs only 23:00-07:00 with pve-02, so outside that window the series
+   are absent and nothing fires. raw block: Prometheus templating. #}
+{% raw %}
+groups:
+  - name: osemsearch
+    rules:
+      - alert: OSemSearchServiceDown
+        expr: node_systemd_unit_state{instance="10.10.60.9:9100",state="active",name=~"(solr|opensemanticetl|spacy|tika|neo4j|apache2|rabbitmq-server)\\.service"} == 0
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "OSemSearch: {{ $labels.name }} is not running"
+          description: "Indexing or search is broken while {{ $labels.name }} is down on VM 106. `systemctl status {{ $labels.name }}` on 10.10.60.9."
+
+      - alert: OSemSearchSearchDown
+        expr: osemsearch_solr_up == 0 or osemsearch_search_http_status != 200
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "OSemSearch search is not answering"
+          description: "Solr up = {{ with query \"osemsearch_solr_up\" }}{{ . | first | value }}{{ end }}, /search/ status = {{ with query \"osemsearch_search_http_status\" }}{{ . | first | value }}{{ end }}. Check solr and apache2 on 10.10.60.9."
+
+      # RSS feeds alone add documents every night, so a flat count over two
+      # days of uptime means the pipeline has stopped. The count_over_time
+      # guard needs ~12 h of samples (VM 106 is up 8 h a day).
+      - alert: OSemSearchNotIndexing
+        expr: |
+          (max_over_time(osemsearch_solr_documents[2d]) - min_over_time(osemsearch_solr_documents[2d])) == 0
+          and count_over_time(osemsearch_solr_documents[2d]) > 144
+        labels:
+          severity: warning
+        annotations:
+          summary: "OSemSearch has indexed nothing new in 2 days"
+          description: "The Solr document count has not changed in 2 days. Check opensemanticetl, rabbitmq and the RSS import on 10.10.60.9."
+
+      - alert: OSemSearchCrawlLate
+        expr: (time() - osemsearch_crawl_last_imported_timestamp_seconds) > (2 * osemsearch_crawl_delta_seconds + 7200)
+        labels:
+          severity: warning
+        annotations:
+          summary: "OSemSearch crawl of {{ $labels.uri }} is late"
+          description: "Last run {{ $value | humanizeDuration }} ago, more than twice its interval. New files there (for example ebooks) are not being indexed."
+
+      - alert: OSemSearchQueueBacklog
+        expr: osemsearch_etl_queue_messages > 20000
+        for: 3h
+        labels:
+          severity: warning
+        annotations:
+          summary: "OSemSearch ETL queue has {{ $value }} waiting tasks"
+          description: "The ETL is not keeping up (or a worker is stuck). A big new folder can do this for a while."
+
+      - alert: OSemSearchMetricsStale
+        expr: (time() - osemsearch_metrics_last_run_timestamp_seconds) > 1800
+        labels:
+          severity: warning
+        annotations:
+          summary: "OSemSearch metrics have not updated in 30 min"
+          description: "osemsearch-metrics.timer on 10.10.60.9 stopped, or the VM is hanging (see the kernel incident of 2026-11-18)."
+{% endraw %}

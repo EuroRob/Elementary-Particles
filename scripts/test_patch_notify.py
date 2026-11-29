@@ -1,4 +1,4 @@
-"""Tests for patch_notify's pure parts. Run: python3 -m pytest IaC/scripts/test_patch_notify.py -q"""
+"""Tests for patch_notify's pure parts. Run: python3 -m pytest scripts/test_patch_notify.py -q"""
 
 import patch_notify as p
 

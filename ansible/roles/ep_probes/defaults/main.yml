@@ -23,7 +23,7 @@ ep_probes:
      what: "Matrix (the alert path itself — if this fails, alerts are only in the journal)"}
   # ---- Concierge: travel ----
   - {name: travel-api-adventurelog, group: health, interval_s: 300, threshold: 2, type: http,
-     url: "container://travel-api:5240/al/trips?profile=papa", expect_body: '^\s*\[',
+     url: "container://travel-api:5240/al/trips?profile=user1", expect_body: '^\s*\[',
      what: "travel-api reading the owner's trips from AdventureLog (API key + both services)"}
   - {name: adventurelog, group: health, interval_s: 120, threshold: 3, type: http,
      url: "http://10.10.30.11:8015/health", what: "AdventureLog (travel.home.example.org)"}
@@ -36,7 +36,7 @@ ep_probes:
   - {name: travel-mcp-partner, group: health, interval_s: 120, threshold: 3, type: http,
      url: "http://127.0.0.1:8411/health", what: "Serge's travel tools (Partner)"}
   - {name: travel-api-adventurelog-partner, group: health, interval_s: 300, threshold: 2, type: http,
-     url: "container://travel-api:5240/al/trips?profile=mama", expect_body: '^\s*\[',
+     url: "container://travel-api:5240/al/trips?profile=user2", expect_body: '^\s*\[',
      what: "travel-api reading Partner's trips from AdventureLog (her own key)"}
   - {name: echo, group: health, interval_s: 120, threshold: 3, type: http,
      url: "container://voice-chat:8300/health", what: "Echo voice chat"}

@@ -18,7 +18,7 @@ regexes = [
   '''abcdefghijklmnop1234''',
   '''hvs\.CAES[A-Za-z]{20,}''',
   '''PVEAPIToken=terraform@pve!t=e4b8da72-1111''',
-  # IaC/vault_preflight.py: NordVPN setup comment with the literal placeholder <ACCESS_TOKEN>
+  # vault_preflight.py: NordVPN setup comment with the literal placeholder <ACCESS_TOKEN>
   '''token:<ACCESS_TOKEN>''',
   # Documentation placeholders (setup guides under integration/ and IaC/)
   '''(?i)\byour[-_][a-z_-]*(token|key|ip|password)\b''',

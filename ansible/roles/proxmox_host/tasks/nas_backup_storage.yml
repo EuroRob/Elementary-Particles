@@ -5,14 +5,14 @@
 # Registers NAS-backed NFS storages (backups/iso/templates from nas-01) via
 # the Proxmox REST API — NOT pvesm-over-SSH (proxmox_storage.yml's approach),
 # because there is no working SSH login to Proxmox hosts for automation (see
-# IaC/CLAUDE.md "Proxmox Access — API only, no CLI"). Every task here is an
+# CLAUDE.md "Proxmox Access — API only, no CLI"). Every task here is an
 # HTTPS call to the target host's own Proxmox API, so it delegates to
 # localhost (the Ansible controller) rather than running on the PVE host.
 #
 # The real Proxmox node name comes from Vault (secret/proxmox/api/<pve_hostname>
 # → node), NOT from pve_hostname/inventory_hostname — pve-01/pve-01 is the
 # canonical example where these differ (pve_hostname="pve-01", real PVE node
-# name="pve-01"; see IaC/CLAUDE.md).
+# name="pve-01"; see CLAUDE.md).
 #
 # CRITICAL NFSv4 pseudo-root gotcha (root-caused 2026-08-10 after a live
 # incident — see project_pve_nas_backup_automation memory for the full story):

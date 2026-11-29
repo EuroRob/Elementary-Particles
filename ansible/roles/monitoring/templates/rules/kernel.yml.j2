@@ -1,0 +1,31 @@
+{# Kernel promotion alerts (docs/KERNEL_PROMOTION.md, added 2026-11-21). Fed by
+   scripts/kernel_smoke.sh through node_exporter's textfile collector on the
+   kernel_canary and kernel_held hosts (playbooks/kernel_guard.yml). raw block:
+   these use Prometheus's own {{ $labels }} templating. #}
+{% raw %}
+groups:
+  - name: kernel
+    rules:
+      # A failed smoke test on a canary means: reject that kernel in
+      # config/kernel_ledger.yml. On a held host it means production is
+      # running a bad kernel: roll back with kernel_promote.yml.
+      - alert: KernelSmokeFailed
+        expr: kernel_smoke_pass == 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "Kernel smoke test failed on {{ $labels.instance }} ({{ $labels.kernel }})"
+          description: "Failed checks: `curl -s {{ $labels.instance }}/metrics | grep 'kernel_smoke_check.* 0'`, details in /var/lib/kernel-smoke/last.json on the host. Canary: mark the kernel rejected in config/kernel_ledger.yml. Held host: boot the previous kernel (docs/KERNEL_PROMOTION.md, Rollback)."
+
+      # kernel-smoke.timer runs 40 min after boot. More than 2 h after a boot
+      # without a run means the timer is broken, or the host hung before it ran.
+      - alert: KernelSmokeNotRunAfterBoot
+        expr: |
+          (node_boot_time_seconds - on(instance) kernel_smoke_boot_timestamp_seconds) > 300
+          and on(instance) (time() - node_boot_time_seconds) > 7200
+        labels:
+          severity: warning
+        annotations:
+          summary: "No kernel smoke test since {{ $labels.instance }} booted"
+          description: "kernel-smoke.timer should run 40 min after every boot. Check `systemctl status kernel-smoke.timer kernel-smoke.service` on the host."
+{% endraw %}

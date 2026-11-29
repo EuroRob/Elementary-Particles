@@ -44,7 +44,7 @@ sources:
     role: "Forgejo (Go binary + SQLite)"
   - path: "ansible/playbooks/deploy_forgejo01.yml"
     role: "VM config, Vault secrets, Traefik + UFW"
-  - path: "IaC/Terraform/envs/git-01/main.tf"
+  - path: "terraform/envs/git-01/main.tf"
     role: "Proxmox VM provisioning (vmid 251)"
 
 interfaces:

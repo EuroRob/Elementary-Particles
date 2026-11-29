@@ -11,9 +11,9 @@ Reads VAULT_ADDR / VAULT_TOKEN by parsing /opt/vault/.env line by line (no shell
 sourcing — see feedback_env_file_shell_sourcing_mangles_values).
 
 Usage:
-  python3 IaC/scripts/vault_put_secret.py travel/aviationstack api_key
-  python3 IaC/scripts/vault_put_secret.py travel/google_routes api_key
-  python3 IaC/scripts/vault_put_secret.py travel/openweathermap api_key
+  python3 scripts/vault_put_secret.py travel/aviationstack api_key
+  python3 scripts/vault_put_secret.py travel/google_routes api_key
+  python3 scripts/vault_put_secret.py travel/openweathermap api_key
 """
 import getpass
 import json

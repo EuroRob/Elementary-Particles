@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Vault lanes (IaC/docs/AGENT_ACCESS_LANES.md): render, check and apply the
+Vault lanes (docs/AGENT_ACCESS_LANES.md): render, check and apply the
 policies that keep Claude Code on the infrastructure side.
 
     python3 scripts/vault_lanes.py check            # every live path is classified (exit 1 if not)

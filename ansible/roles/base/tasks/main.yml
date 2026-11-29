@@ -103,7 +103,7 @@
 
 # ---------------------------------------------------------------------------
 # NTP — anchored on dns-01 (10.10.30.10), audited/rebuilt 2026-08-14. See
-# project_ntp_infrastructure_idea memory + IaC/docs/NTP_INFRASTRUCTURE.md for
+# project_ntp_infrastructure_idea memory + docs/NTP_INFRASTRUCTURE.md for
 # the full story (triggered by NASTY's 45s clock drift silently breaking OTP
 # login). Two real bugs found in what this replaces:
 #

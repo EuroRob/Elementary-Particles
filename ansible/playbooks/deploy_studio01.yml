@@ -5,7 +5,7 @@
 #
 # Docker, the music-studio stack (role music_studio: catalog, assistant, beets,
 # analysis, studio-partner, field-ingest; moved from gpu-01 2026-11-01, see
-# IaC/docs/STUDIO01_MIGRATION.md) and Chromatone (theory.home.example.org).
+# docs/STUDIO01_MIGRATION.md) and Chromatone (theory.home.example.org).
 #
 # Prerequisite: `terraform apply` in Terraform/envs/studio-01/ (creates VM 283).
 #

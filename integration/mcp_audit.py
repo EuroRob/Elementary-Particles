@@ -3,7 +3,7 @@ mcp_audit — shared audit-logging library for every per-person MCP tool
 server in this fleet (serge-nextcloud-mcp, wger-mcp, outline-mcp, and
 whatever comes next).
 
-Design: IaC/docs/AUDIT_LOGGING_ARCHITECTURE.md — read that first for the
+Design: docs/AUDIT_LOGGING_ARCHITECTURE.md — read that first for the
 full schema, redaction policy, and the tamper-resistance design (two
 Postgres roles; this module only ever holds the INSERT/SELECT-only
 "writer" credential, never the admin one).

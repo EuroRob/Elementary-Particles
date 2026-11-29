@@ -20,10 +20,10 @@
 #   export TF_VAR_role_id=<vault-role-id>
 #   export TF_VAR_secret_id=<vault-secret-id>
 #   export VAULT_ADDR=http://vault.internal:8200
-#   bash IaC/bootstrap.sh
+#   bash bootstrap.sh
 #
 #   Resume from a specific layer:
-#   bash IaC/bootstrap.sh --start-layer 3
+#   bash bootstrap.sh --start-layer 3
 # =============================================================================
 
 set -euo pipefail
@@ -212,7 +212,7 @@ info "  Grafana:          http://10.10.30.20:3000"
 echo ""
 info "NEXT STEPS — Layers 5-8 via n8n:"
 info "  1. Open n8n at http://10.10.30.20:5678"
-info "  2. Import workflow: IaC/orchestration/full_stack_deployment.yaml"
+info "  2. Import workflow: orchestration/full_stack_deployment.yaml"
 info "  3. Trigger via: POST http://10.10.30.20:5678/webhook/deploy-layers-5-8"
 info "     body: { \"layer_start\": 5, \"layer_end\": 8 }"
 echo ""

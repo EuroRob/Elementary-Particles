@@ -65,7 +65,7 @@ deployment:
   platform: "docker"
   deployment_target: "studio-01"  # gpu-01 2026-08-20 → 2026-11-01; heavy audio work calls stem-api/Whisper on gpu-02
   namespace: "music-studio"
-  compose_file: "IaC/services/assistant/music-studio/docker-compose.yml"
+  compose_file: "services/assistant/music-studio/docker-compose.yml"
   compose_dir: "/opt/docker/music-studio"
   replicas: 1
   resources:

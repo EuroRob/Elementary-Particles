@@ -94,7 +94,7 @@ locals {
 # Docker install, directories, networks, and Postgres db/user setup are all
 # handled by ansible/playbooks/deploy_web02.yml — no custom cloud-init
 # needed here. (A custom cloud-init snippet would require SSH file upload to
-# the Proxmox host, which isn't authorized — see IaC/CLAUDE.md "Proxmox
+# the Proxmox host, which isn't authorized — see CLAUDE.md "Proxmox
 # Access". Use the `user_account` block below instead, same as web-01/git-01.)
 
 # ---------------------------------------------------------------------------

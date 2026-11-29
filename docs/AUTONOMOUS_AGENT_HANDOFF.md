@@ -18,7 +18,7 @@ status: draft — Phase 1 code written 2026-09-07, not yet deployed/exercised ag
 personal-assistant duties in this homelab, this file is written for you.**
 It is the CLAUDE.md-equivalent for autonomous, non-interactive operation.
 Read it in full before taking any action. It assumes you have also read
-`IaC/CLAUDE.md` (the human-paired guardrails) — everything in that file
+`CLAUDE.md` (the human-paired guardrails) — everything in that file
 still applies to you; this file adds what changes when nobody is watching
 the terminal in real time.
 
@@ -92,7 +92,7 @@ process). Use these, in order of preference:
    (a new recurring gotcha, a completed project), say so in your PR
    description and let the human-paired session fold it in.
 
-You inherit `IaC/CLAUDE.md`'s 10 security guardrails **verbatim, no
+You inherit `CLAUDE.md`'s 10 security guardrails **verbatim, no
 exceptions for autonomous mode** — guardrail 1 literally says "no
 exceptions, even in agent/autonomous mode." In particular:
 - Guardrail 9 (never generate/export a WireGuard peer config) applies to
@@ -106,7 +106,7 @@ exceptions, even in agent/autonomous mode." In particular:
 
 You never hold credentials that reach a production host, Vault, or
 Proxmox directly. Every mutating action goes through `iac-api`
-(`IaC/api_server.py` on the IaC VM), which:
+(`api_server.py` on the IaC VM), which:
 - holds the real credentials (Vault AppRole with broader scope than yours),
 - validates and logs the request before acting,
 - is the only thing in this homelab allowed to have that broader scope.
@@ -162,7 +162,7 @@ unaffected.
 
 ## 4. Where you run
 
-- **Operator**: **`comms-01`** (10.10.30.45, VLAN30 — the existing
+- **Operator**: **`comms-01`** (the existing
   Matrix/Synapse/Element/matrix-bot host), decided 2026-09-08. Not a new
   VM: comms-01 is already always-on critical infra, already on VLAN30, and
   already has an open firewall path to pg-01 (`Services → pg-01:5432`,
@@ -277,7 +277,7 @@ CREATE TABLE agent.agent_actions (
 ```
 
 Never write a secret value into `plan_summary` or `result_summary` —
-guardrail 1 applies to this table too. Redact the same way `IaC/CLAUDE.md`
+guardrail 1 applies to this table too. Redact the same way `CLAUDE.md`
 already requires elsewhere (key names/lengths, not values).
 
 ---
@@ -327,7 +327,7 @@ with nobody watching.
 
 ## 10. n8n workflows (written 2026-09-07, not yet imported)
 
-Three workflow JSON files under `IaC/n8n/workflows/`, matching this repo's
+Three workflow JSON files under `n8n/workflows/`, matching this repo's
 existing real-n8n-export format (see `patch_trigger.json` for the pattern
 these follow):
 

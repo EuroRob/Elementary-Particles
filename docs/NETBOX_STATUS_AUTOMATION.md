@@ -58,9 +58,9 @@ NetBox status change (e.g. active → offline)
 
 | File | Purpose |
 |------|---------|
-| `IaC/orchestration/netbox_status_handler.py` | Main action orchestrator |
-| `IaC/orchestration/netbox_change_listener.py` | Event source: pg_notify or API poll |
-| `IaC/orchestration/netbox_status_workflow.yaml` | n8n workflow definition (YAML) |
+| `orchestration/netbox_status_handler.py` | Main action orchestrator |
+| `orchestration/netbox_change_listener.py` | Event source: pg_notify or API poll |
+| `orchestration/netbox_status_workflow.yaml` | n8n workflow definition (YAML) |
 | `integration/n8n_workflows/netbox_status_change_workflow.json` | n8n workflow (importable JSON) |
 | `integration/n8n_workflows/sync_wrapper.js` | Updated with `/netbox/*` endpoints |
 
@@ -100,7 +100,7 @@ DATABASE_URL=postgresql://user:pass@pg-01:5432/relationships
 
 ```bash
 # On the EP PostgreSQL instance (not NetBox DB):
-python3 IaC/orchestration/netbox_change_listener.py --apply-schema
+python3 orchestration/netbox_change_listener.py --apply-schema
 ```
 
 This creates:
@@ -140,7 +140,7 @@ Install the trigger **once** on the NetBox database:
 
 ```bash
 export NETBOX_DB_URL="postgresql://netbox:pass@netbox-db:5432/netbox"
-python3 IaC/orchestration/netbox_change_listener.py --install-trigger
+python3 orchestration/netbox_change_listener.py --install-trigger
 ```
 
 Then run the listener as a service:
@@ -148,10 +148,10 @@ Then run the listener as a service:
 ```bash
 # Run once to test:
 NETBOX_DB_URL="..." N8N_WEBHOOK_URL="http://n8n:5678/webhook/netbox-status-change" \
-  python3 IaC/orchestration/netbox_change_listener.py --mode listen
+  python3 orchestration/netbox_change_listener.py --mode listen
 
 # As a systemd service (copy the unit file):
-cp IaC/netbox-change-listener.service /etc/systemd/system/
+cp netbox-change-listener.service /etc/systemd/system/
 systemctl enable --now netbox-change-listener
 ```
 
@@ -161,7 +161,7 @@ systemctl enable --now netbox-change-listener
 NETBOX_URL="https://netbox.internal" \
 NETBOX_TOKEN="..." \
 N8N_WEBHOOK_URL="http://n8n:5678/webhook/netbox-status-change" \
-  python3 IaC/orchestration/netbox_change_listener.py --mode poll --interval 30
+  python3 orchestration/netbox_change_listener.py --mode poll --interval 30
 ```
 
 ### Step 4 — Import n8n workflow
@@ -187,7 +187,7 @@ curl -X POST http://localhost:3000/netbox/status-change \
   -d '{"vm":"web-01","old_status":"active","new_status":"offline","dry_run":true}'
 
 # Or via Python directly:
-python3 IaC/orchestration/netbox_status_handler.py \
+python3 orchestration/netbox_status_handler.py \
   --vm web-01 --old-status active --new-status offline --dry-run
 ```
 
@@ -242,8 +242,8 @@ Create tags in **NetBox → Extras → Tags**.
 `netbox_status_handler.py` reads VM details from the Elementary Particles manifest:
 
 ```
-IaC/config/vms/{vm_name}.yaml          → IP, Proxmox node, backup tag, docker path
-IaC/config/relationships.yaml          → containers list, lifecycle metadata
+config/vms/{vm_name}.yaml          → IP, Proxmox node, backup tag, docker path
+config/relationships.yaml          → containers list, lifecycle metadata
 ```
 
 If the manifest is missing, SSH steps are skipped but Proxmox and NetBox steps still run.
@@ -253,7 +253,7 @@ If the manifest is missing, SSH steps are skipped but Proxmox and NetBox steps s
 If a VM runs non-Docker services that need stopping, add to its YAML:
 
 ```yaml
-# IaC/config/vms/my-vm.yaml
+# config/vms/my-vm.yaml
 systemd_services:
   - my-custom-service
   - another-service
@@ -281,7 +281,7 @@ After=network.target
 User=n8n
 WorkingDirectory=/home/n8n/wger
 EnvironmentFile=/home/n8n/wger/.env
-ExecStart=/usr/bin/python3 IaC/orchestration/netbox_change_listener.py --mode listen
+ExecStart=/usr/bin/python3 orchestration/netbox_change_listener.py --mode listen
 Restart=always
 RestartSec=10
 StandardOutput=journal
@@ -309,7 +309,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    command: python3 IaC/orchestration/netbox_change_listener.py --mode poll --interval 30
+    command: python3 orchestration/netbox_change_listener.py --mode poll --interval 30
     environment:
       - NETBOX_URL=${NETBOX_URL}
       - NETBOX_TOKEN=${NETBOX_TOKEN}

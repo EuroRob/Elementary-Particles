@@ -1,0 +1,16 @@
+{# Host events that are always worth a message (added 2026-11-21). The first:
+   the kernel killed a process for lack of memory. On 2026-11-21 22:45 UTC the
+   OOM killer took Immich on immich-01 (2.4 GB, no swap) during a phone backup;
+   117 uploads failed and nothing alerted. raw block: Prometheus templating. #}
+{% raw %}
+groups:
+  - name: host_events
+    rules:
+      - alert: HostOOMKill
+        expr: increase(node_vmstat_oom_kill[15m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "OOM kill on {{ $labels.instance }}"
+          description: "The kernel killed {{ $value | printf \"%.0f\" }} process(es) for lack of memory in the last 15 min. `dmesg -T | grep -i 'killed process'` on the host shows which one."
+{% endraw %}

@@ -25,7 +25,7 @@ production
 This whole patch-lifecycle pipeline (snapshot-before-patch rolling updates,
 a NetBox-backed exporter, and a `patch_lifecycle.json` Grafana dashboard)
 was written in a single prior AI chat session
-(`IaC/docs/Iac_Chat9.md`) but **never actually run against live
+(`docs/Iac_Chat9.md`) but **never actually run against live
 infrastructure**. Activating it for the first time surfaced three real bugs.
 
 ## Root Causes
@@ -98,7 +98,7 @@ smaller than it looks; not yet reconciled.
 ## Prevention
 
 The underlying pattern — code written once in a chat session and never
-executed — is exactly what `IaC/docs/Iac_Chat9.md`-sourced automation keeps
+executed — is exactly what `docs/Iac_Chat9.md`-sourced automation keeps
 producing. None of these four bugs were subtle; all four would have been
 caught by a single real `--check`-free run. **Any playbook whose header
 comment says "run this" but whose git history shows it was never invoked

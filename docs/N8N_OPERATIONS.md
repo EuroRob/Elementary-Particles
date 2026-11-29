@@ -36,8 +36,8 @@ post to the Matrix room succeeded.
 ## 2. Workflow export to git
 
 ```
-python3 IaC/scripts/n8n_export_workflows.py          # write n8n/workflows/
-python3 IaC/scripts/n8n_export_workflows.py --check  # drift check: exit 1 if git != n8n
+python3 scripts/n8n_export_workflows.py          # write n8n/workflows/
+python3 scripts/n8n_export_workflows.py --check  # drift check: exit 1 if git != n8n
 ```
 
 One file per workflow (`<slug>__<id>.json`), keys sorted, volatile fields dropped

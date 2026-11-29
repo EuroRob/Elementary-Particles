@@ -1,0 +1,55 @@
+# promtool unit tests for templates/rules/kernel.yml.j2 (2026-11-21).
+# Render the template (it is a {% raw %} block), then on web-01:
+#   docker run --rm -v rendered.yml:/r.yml:ro -v this.yml:/t.yml:ro \
+#     --entrypoint promtool prom/prometheus:latest test rules /t.yml
+rule_files:
+- /r.yml
+evaluation_interval: 1m
+tests:
+- interval: 1m
+  input_series:
+  # canary fails its smoke test; held host passes
+  - series: kernel_smoke_pass{instance="10.10.60.8:9100",job="node_exporter",kernel="6.1.0-57-cloud-amd64",stress="1"}
+    values: 0x10
+  - series: kernel_smoke_pass{instance="10.10.40.10:9100",job="node_exporter",kernel="6.1.0-54-cloud-amd64",stress="0"}
+    values: 1x10
+  alert_rule_test:
+  - eval_time: 2m
+    alertname: KernelSmokeFailed
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        instance: 10.10.60.8:9100
+        job: node_exporter
+        kernel: 6.1.0-57-cloud-amd64
+        stress: "1"
+      exp_annotations:
+        summary: "Kernel smoke test failed on 10.10.60.8:9100 (6.1.0-57-cloud-amd64)"
+        description: "Failed checks: `curl -s 10.10.60.8:9100/metrics | grep 'kernel_smoke_check.* 0'`, details in /var/lib/kernel-smoke/last.json on the host. Canary: mark the kernel rejected in config/kernel_ledger.yml. Held host: boot the previous kernel (docs/KERNEL_PROMOTION.md, Rollback)."
+
+- interval: 1m
+  # time starts at 0. Host A booted at t=0 (boot ts 0), smoke last tested a boot
+  # at -86400 (the previous day): fires once the boot is 2 h old.
+  # Host B: smoke tested this boot: quiet.
+  input_series:
+  - series: node_boot_time_seconds{instance="a:9100",job="node_exporter"}
+    values: 0x200
+  - series: kernel_smoke_boot_timestamp_seconds{instance="a:9100",job="node_exporter"}
+    values: -86400x200
+  - series: node_boot_time_seconds{instance="b:9100",job="node_exporter"}
+    values: 0x200
+  - series: kernel_smoke_boot_timestamp_seconds{instance="b:9100",job="node_exporter"}
+    values: 0x200
+  alert_rule_test:
+  - eval_time: 100m
+    alertname: KernelSmokeNotRunAfterBoot
+    exp_alerts: []
+  - eval_time: 130m
+    alertname: KernelSmokeNotRunAfterBoot
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        instance: a:9100      # on(instance) matching keeps only instance
+      exp_annotations:
+        summary: "No kernel smoke test since a:9100 booted"
+        description: "kernel-smoke.timer should run 40 min after every boot. Check `systemctl status kernel-smoke.timer kernel-smoke.service` on the host."

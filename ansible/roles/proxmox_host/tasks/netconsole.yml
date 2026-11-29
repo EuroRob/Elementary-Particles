@@ -1,0 +1,146 @@
+---
+# =============================================================================
+# Role: proxmox_host — tasks/netconsole.yml
+#
+# Kernel messages over UDP to another host, so a hard hang leaves a trace.
+# Added 2026-11-24 after pve-03 hung seconds into its 03:00 vzdump: its own
+# journal (and Loki, via Alloy) stopped at the same second with nothing
+# from the kernel. netconsole sends each kernel message as one UDP packet
+# straight from the kernel, which can still work after userspace and the
+# disks have stopped.
+#
+# Sender (pve_netconsole_target set): the netconsole module, configured
+#   through configfs by /usr/local/sbin/netconsole-setup, which resolves the
+#   receiver's MAC at start. It binds to the bridge (vmbr0), because the
+#   kernel refuses a bridge port (nic0) as a "slave device". Also raises the
+#   console log level so warnings (hung task, soft lockup) are sent, not
+#   only errors.
+# Receiver (pve_netconsole_receiver set): socat writes each packet to
+#   stdout = the journal of netconsole-receiver.service. Alloy ships that
+#   journal to Loki, so the messages are in Grafana under the receiver host.
+#
+# Apply alone: --tags netconsole --limit pve-01,pve-03
+# Read on the receiver: journalctl -u netconsole-receiver
+# =============================================================================
+
+# ---- Receiver --------------------------------------------------------------
+- name: "NETCONSOLE: Install socat (receiver)"
+  ansible.builtin.apt:
+    name: socat
+    state: present
+  when: pve_netconsole_receiver is defined
+  tags: [netconsole]
+
+- name: "NETCONSOLE: Receiver service"
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/netconsole-receiver.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Managed by Ansible (proxmox_host, netconsole)
+      [Unit]
+      Description=netconsole receiver: kernel messages from {{ pve_netconsole_receiver.sources | join(', ') }} into the journal
+      After=network-online.target
+      Wants=network-online.target
+      [Service]
+      ExecStart=/usr/bin/socat -u UDP4-RECV:{{ pve_netconsole_receiver.port }},bind={{ pve_netconsole_receiver.bind_ip }},range={{ pve_netconsole_receiver.sources | map('regex_replace', '$', '/32') | join(',') }} STDOUT
+      StandardOutput=journal
+      SyslogIdentifier=netconsole
+      Restart=always
+      RestartSec=5
+      [Install]
+      WantedBy=multi-user.target
+  register: pve_netconsole_receiver_unit
+  when: pve_netconsole_receiver is defined
+  tags: [netconsole]
+
+- name: "NETCONSOLE: Enable receiver"
+  ansible.builtin.systemd:
+    name: netconsole-receiver.service
+    enabled: true
+    state: "{{ 'restarted' if pve_netconsole_receiver_unit is changed else 'started' }}"
+    daemon_reload: "{{ pve_netconsole_receiver_unit is changed }}"
+  when: pve_netconsole_receiver is defined
+  ignore_errors: "{{ ansible_check_mode }}"   # unit file does not exist yet in --check
+  tags: [netconsole]
+
+# ---- Sender ----------------------------------------------------------------
+- name: "NETCONSOLE: Install setup script (sender)"
+  ansible.builtin.copy:
+    dest: /usr/local/sbin/netconsole-setup
+    owner: root
+    group: root
+    mode: "0755"
+    content: |
+      #!/bin/sh
+      # Managed by Ansible (proxmox_host, netconsole). Usage: netconsole-setup [start|stop]
+      set -eu
+      DEV="{{ pve_netconsole_target.dev }}"
+      DEST="{{ pve_netconsole_target.ip }}"
+      PORT="{{ pve_netconsole_target.port }}"
+      T=/sys/kernel/config/netconsole/{{ pve_netconsole_target.name | default('target') }}
+
+      if [ "${1:-start}" = stop ]; then
+        [ -d "$T" ] && echo 0 > "$T/enabled" && rmdir "$T"
+        exit 0
+      fi
+
+      modprobe netconsole
+      [ -d "$T" ] || mkdir "$T"
+      [ "$(cat "$T/enabled")" = 0 ] || echo 0 > "$T/enabled"
+
+      LOCAL=$(ip -4 -o addr show dev "$DEV" | awk '{split($4,a,"/"); print a[1]; exit}')
+      ping -c1 -W2 -I "$DEV" "$DEST" >/dev/null 2>&1 || true
+      MAC=$(ip neigh show "$DEST" dev "$DEV" | awk '/lladdr/{print $3; exit}')
+
+      echo "$DEV"   > "$T/dev_name"
+      echo "$LOCAL" > "$T/local_ip"
+      echo "$DEST"  > "$T/remote_ip"
+      echo "$PORT"  > "$T/remote_port"
+      # No MAC found: keep the default broadcast address, still same subnet.
+      [ -n "$MAC" ] && echo "$MAC" > "$T/remote_mac"
+      echo 1 > "$T/extended"   # sequence number + kernel timestamp per message
+      echo 1 > "$T/enabled"
+
+      # First field only = console log level: send warnings and worse, not only errors.
+      echo {{ pve_netconsole_target.console_loglevel | default(5) }} > /proc/sys/kernel/printk
+      # On a soft lockup, show what every CPU was doing.
+      sysctl -q -w kernel.softlockup_all_cpu_backtrace=1
+
+      echo "<5>netconsole: $(hostname) -> $DEST:$PORT via $DEV (mac ${MAC:-broadcast})" > /dev/kmsg
+  when: pve_netconsole_target is defined
+  tags: [netconsole]
+
+- name: "NETCONSOLE: Sender service"
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/netconsole.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Managed by Ansible (proxmox_host, netconsole)
+      [Unit]
+      Description=netconsole: kernel messages to {{ pve_netconsole_target.ip }}:{{ pve_netconsole_target.port }}
+      After=network-online.target
+      Wants=network-online.target
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/usr/local/sbin/netconsole-setup start
+      ExecStop=/usr/local/sbin/netconsole-setup stop
+      [Install]
+      WantedBy=multi-user.target
+  register: pve_netconsole_unit
+  when: pve_netconsole_target is defined
+  tags: [netconsole]
+
+- name: "NETCONSOLE: Enable sender"
+  ansible.builtin.systemd:
+    name: netconsole.service
+    enabled: true
+    state: "{{ 'restarted' if pve_netconsole_unit is changed else 'started' }}"
+    daemon_reload: "{{ pve_netconsole_unit is changed }}"
+  when: pve_netconsole_target is defined
+  ignore_errors: "{{ ansible_check_mode }}"   # unit file does not exist yet in --check
+  tags: [netconsole]

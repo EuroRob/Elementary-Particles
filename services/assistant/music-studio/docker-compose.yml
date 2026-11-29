@@ -1,7 +1,7 @@
 ---
 # ============================================================================
 #  Music Studio — docker-compose.yml
-#  Elementary Particles: IaC/services/assistant/music-studio/
+#  Elementary Particles: services/assistant/music-studio/
 #
 #  Services
 #  ────────

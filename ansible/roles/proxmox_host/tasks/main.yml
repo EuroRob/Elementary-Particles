@@ -74,7 +74,7 @@
 # ---------------------------------------------------------------------------
 # Phase 4: Register Proxmox storage definitions (pvesm)
 # NOTE: proxmox_storage.yml assumes SSH access to the PVE host, which this
-# environment does not have (see IaC/CLAUDE.md "Proxmox Access — API only,
+# environment does not have (see CLAUDE.md "Proxmox Access — API only,
 # no CLI") — it has never actually been exercised against real hardware.
 # Its pve_storage_definitions values in host_vars are unverified/stale.
 # ---------------------------------------------------------------------------
@@ -146,3 +146,12 @@
   ansible.builtin.import_tasks: wol_setup.yml
   tags: [wol, power]
   when: pve_wol_enabled | bool
+
+# ---------------------------------------------------------------------------
+# Phase 11: netconsole — kernel messages over UDP to another host, so a hard
+# hang leaves a trace (pve-03, 2026-11-24). Sender: pve_netconsole_target,
+# receiver: pve_netconsole_receiver (host_vars). Apply: --tags netconsole
+# ---------------------------------------------------------------------------
+- name: "NETCONSOLE: Kernel messages to another host"
+  ansible.builtin.import_tasks: netconsole.yml
+  tags: [netconsole]

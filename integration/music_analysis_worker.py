@@ -3,8 +3,8 @@
 music_analysis_worker.py — Musician Platform phase 2: chord / beat / key /
 tempo / section analysis of every recording (>= 6 s), keyed on content
 (music.audio_files.id). Long-running service in the music-analysis container
-(IaC/services/assistant/music-studio/analysis/Dockerfile); see
-IaC/docs/MUSICIAN_PLATFORM.md.
+(services/assistant/music-studio/analysis/Dockerfile); see
+docs/MUSICIAN_PLATFORM.md.
 
 Per job: decode with ffmpeg to a temporary mono 44.1 kHz WAV (any format
 ffmpeg reads), run each Vamp plugin with vamp-simple-host, parse, write

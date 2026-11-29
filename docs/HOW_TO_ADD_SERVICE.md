@@ -20,8 +20,8 @@ This is your **"hello world"** guide for the modular IaC platform.
 ### Step 1: Create Service Directory
 
 ```bash
-mkdir -p IaC/services/applications/myservice
-cd IaC/services/applications/myservice
+mkdir -p services/applications/myservice
+cd services/applications/myservice
 ```
 
 ### Step 2: Create `service.yaml` (Service Definition)
@@ -405,8 +405,8 @@ All systems now aware:
 ## ✅ Example: Adding Jellyfin (Media Streaming)
 
 ```bash
-mkdir -p IaC/services/applications/jellyfin
-cd IaC/services/applications/jellyfin
+mkdir -p services/applications/jellyfin
+cd services/applications/jellyfin
 ```
 
 **service.yaml:**

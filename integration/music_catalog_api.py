@@ -1104,7 +1104,7 @@ async def get_audio_file(audio_id: uuid.UUID):
 
 
 # ============================================================================
-# Musician Platform phase 1 — songs as the hub (IaC/docs/MUSICIAN_PLATFORM.md)
+# Musician Platform phase 1 — songs as the hub (docs/MUSICIAN_PLATFORM.md)
 #
 # * Song sheets live in git (Forgejo owner/songbook, songs/<slug>/song.cho).
 #   Postgres only indexes them (music.song_documents). Reads always go to

@@ -121,9 +121,9 @@ Container (Application)
   │
   ├─ name: n8n
   └─ managed_by_scripts:
-     ├─ IaC/orchestration/compose_stack.py (generates docker-compose)
-     ├─ IaC/orchestration/deploy.sh (starts container)
-     ├─ IaC/ansible/playbooks/configure_docker_web.yml (configures)
+     ├─ orchestration/compose_stack.py (generates docker-compose)
+     ├─ orchestration/deploy.sh (starts container)
+     ├─ ansible/playbooks/configure_docker_web.yml (configures)
      └─ Integration/calendar_event_enricher.py (uses n8n API)
 
 Script (Automation)
@@ -152,12 +152,12 @@ VM (Elementary Particle)
   │
   ├─ name: pg-01
   └─ provisioned_by:
-     ├─ Terraform (via: IaC/terraform/modules/proxmox-vm/)
-     ├─ Ansible (via: IaC/ansible/playbooks/configure_postgres.yml)
+     ├─ Terraform (via: terraform/modules/proxmox-vm/)
+     ├─ Ansible (via: ansible/playbooks/configure_postgres.yml)
      └─ Python scripts:
-        ├─ IaC/orchestration/deploy_vm.sh
-        ├─ IaC/orchestration/validate_vms.py
-        └─ IaC/netbox/scripts/netbox_vm_sync.py
+        ├─ orchestration/deploy_vm.sh
+        ├─ orchestration/validate_vms.py
+        └─ netbox/scripts/netbox_vm_sync.py
 
 Script (Automation)
   │
@@ -211,9 +211,9 @@ Service (Definition)
   │
   ├─ name: postgres
   └─ deployed_by_scripts:
-     ├─ IaC/orchestration/compose_stack.py
-     ├─ IaC/orchestration/deploy.sh
-     └─ IaC/netbox/scripts/netbox_vm_sync.py (discovers)
+     ├─ orchestration/compose_stack.py
+     ├─ orchestration/deploy.sh
+     └─ netbox/scripts/netbox_vm_sync.py (discovers)
 
 Script (Automation)
   │
@@ -281,19 +281,19 @@ Script B (Helper)
 
 | Script | Path | Purpose | Inputs | Outputs | Manages | Key Relations |
 |--------|------|---------|--------|---------|---------|-----------------|
-| validate_services.py | IaC/orchestration/ | Validates all service.yaml files against schema | services/ tree | validation report | Services | service definitions |
-| discover_services.py | IaC/orchestration/ | Discovers and catalogs all services | services/ tree | registry.json | Services | all service metadata |
-| compose_stack.py | IaC/orchestration/ | Generates docker-compose and Ansible vars | registry.json | docker-compose.yml, group_vars | Containers, Services | service→container mapping |
-| deploy.sh | IaC/orchestration/ | Orchestrates full deployment (calls other scripts) | all manifests | deployed stack | All: VMs, Containers, Services | orchestration engine |
-| validate_vms.py | IaC/orchestration/ | Validates VM YAML against schema | config/vms/*.yaml | validation report | VMs | VM definitions |
-| vm_to_terraform.py | IaC/orchestration/ | Generates Terraform from VM YAML | config/vms/*.yaml | *.tf files | VMs | VM→Terraform mapping |
+| validate_services.py | orchestration/ | Validates all service.yaml files against schema | services/ tree | validation report | Services | service definitions |
+| discover_services.py | orchestration/ | Discovers and catalogs all services | services/ tree | registry.json | Services | all service metadata |
+| compose_stack.py | orchestration/ | Generates docker-compose and Ansible vars | registry.json | docker-compose.yml, group_vars | Containers, Services | service→container mapping |
+| deploy.sh | orchestration/ | Orchestrates full deployment (calls other scripts) | all manifests | deployed stack | All: VMs, Containers, Services | orchestration engine |
+| validate_vms.py | orchestration/ | Validates VM YAML against schema | config/vms/*.yaml | validation report | VMs | VM definitions |
+| vm_to_terraform.py | orchestration/ | Generates Terraform from VM YAML | config/vms/*.yaml | *.tf files | VMs | VM→Terraform mapping |
 
 ### 4.2 NetBox Integration Scripts
 
 | Script | Path | Purpose | Inputs | Outputs | Manages | Key Relations |
 |--------|------|---------|--------|---------|---------|-----------------|
-| netbox_vm.py | IaC/netbox/scripts/ | Creates/updates VMs in NetBox | VM YAML | NetBox objects | VMs in NetBox | VM→NetBox sync |
-| netbox_vm_sync.py | IaC/netbox/scripts/ | Bi-directional VM↔NetBox sync | config/vms/*.yaml | NetBox+local updates | VMs, Containers, Services | full entity sync |
+| netbox_vm.py | netbox/scripts/ | Creates/updates VMs in NetBox | VM YAML | NetBox objects | VMs in NetBox | VM→NetBox sync |
+| netbox_vm_sync.py | netbox/scripts/ | Bi-directional VM↔NetBox sync | config/vms/*.yaml | NetBox+local updates | VMs, Containers, Services | full entity sync |
 
 ### 4.3 Integration/Application Scripts
 
@@ -308,7 +308,7 @@ Script B (Helper)
 
 ## 5. Relationship Registry Format
 
-**File:** `IaC/config/relationships.yaml`
+**File:** `config/relationships.yaml`
 
 ```yaml
 # Unified Relationship Registry
@@ -335,10 +335,10 @@ vms:
           image: postgres:15
           orchestrated_by:
             - script: compose_stack.py
-              path: IaC/orchestration/compose_stack.py
+              path: orchestration/compose_stack.py
               role: generates docker-compose
             - script: deploy.sh
-              path: IaC/orchestration/deploy.sh
+              path: orchestration/deploy.sh
               role: orchestrates deployment
         - name: postgres_exporter
           image: prometheuscommunity/postgres-exporter:latest
@@ -349,14 +349,14 @@ vms:
         - postgres  # runs postgres service
     provisioned_by:
       - script: netbox_vm_sync.py
-        path: IaC/netbox/scripts/netbox_vm_sync.py
+        path: netbox/scripts/netbox_vm_sync.py
         action: creates/updates in NetBox
       - script: deploy_vm.sh
-        path: IaC/orchestration/deploy_vm.sh
+        path: orchestration/deploy_vm.sh
         action: orchestrates full deployment
     configured_by:
       - playbook: configure_postgres.yml
-        path: IaC/ansible/playbooks/configure_postgres.yml
+        path: ansible/playbooks/configure_postgres.yml
         role: installs postgres, configures WAL
     netbox:
       synced: true
@@ -423,13 +423,13 @@ containers:
       - pg-01  # database backend
     orchestrated_by:
       - script: compose_stack.py
-        path: IaC/orchestration/compose_stack.py
+        path: orchestration/compose_stack.py
         role: generates docker-compose.yml
       - script: configure_docker_web.yml
-        path: IaC/ansible/playbooks/configure_docker_web.yml
+        path: ansible/playbooks/configure_docker_web.yml
         role: deploys container
       - script: deploy.sh
-        path: IaC/orchestration/deploy.sh
+        path: orchestration/deploy.sh
         role: top-level orchestration
     used_by_scripts:
       - calendar_event_enricher.py  # calls n8n API to trigger workflows
@@ -470,7 +470,7 @@ containers:
 scripts:
   orchestration:
     deploy.sh:
-      path: IaC/orchestration/deploy.sh
+      path: orchestration/deploy.sh
       language: bash
       purpose: Top-level orchestration - calls all other scripts
       calls:
@@ -487,7 +487,7 @@ scripts:
           count: 10+
 
     validate_services.py:
-      path: IaC/orchestration/validate_services.py
+      path: orchestration/validate_services.py
       language: python3
       purpose: Validate all service.yaml files against schema
       validates: 
@@ -501,7 +501,7 @@ scripts:
         - error/warning list
 
     discover_services.py:
-      path: IaC/orchestration/discover_services.py
+      path: orchestration/discover_services.py
       language: python3
       purpose: Discovery and registry building
       scans: services/ directory
@@ -513,7 +513,7 @@ scripts:
         - deploy.sh
 
     compose_stack.py:
-      path: IaC/orchestration/compose_stack.py
+      path: orchestration/compose_stack.py
       language: python3
       purpose: Generate docker-compose and Ansible variables
       depends_on:
@@ -528,7 +528,7 @@ scripts:
         - All services
 
     validate_vms.py:
-      path: IaC/orchestration/validate_vms.py
+      path: orchestration/validate_vms.py
       language: python3
       purpose: Validate VM YAML files
       validates:
@@ -538,7 +538,7 @@ scripts:
         - CI/CD
 
     vm_to_terraform.py:
-      path: IaC/orchestration/vm_to_terraform.py
+      path: orchestration/vm_to_terraform.py
       language: python3
       purpose: Generate Terraform from VM YAML
       depends_on:
@@ -550,7 +550,7 @@ scripts:
 
   netbox_integration:
     netbox_vm_sync.py:
-      path: IaC/netbox/scripts/netbox_vm_sync.py
+      path: netbox/scripts/netbox_vm_sync.py
       language: python3
       purpose: Sync VMs between YAML and NetBox DCIM
       syncs:

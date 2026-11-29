@@ -81,6 +81,64 @@
   tags: [kernel, memory_headroom]
 
 # ---------------------------------------------------------------------------
+# 1c. Weekly memory tidy (2026-11-24): at a quiet hour, drop clean cache,
+#     compact, and bring swap back into RAM where it fits. See
+#     files/memory_tidy.sh. Apply alone: --tags memory_tidy
+# ---------------------------------------------------------------------------
+- name: "KERNEL: Install memory-tidy script"
+  ansible.builtin.copy:
+    src: memory_tidy.sh
+    dest: /usr/local/sbin/memory-tidy
+    owner: root
+    group: root
+    mode: "0755"
+  when: pve_memory_tidy_enabled | bool
+  tags: [kernel, memory_tidy]
+
+- name: "KERNEL: memory-tidy service + timer"
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    owner: root
+    group: root
+    mode: "0644"
+    content: "{{ item.content }}"
+  loop:
+    - name: memory-tidy.service
+      content: |
+        # Managed by Ansible (proxmox_host, memory_tidy)
+        [Unit]
+        Description=Weekly memory tidy: drop clean cache, compact, swap back in where it fits
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/sbin/memory-tidy
+        Nice=19
+        IOSchedulingClass=idle
+        TimeoutStartSec=45min
+    - name: memory-tidy.timer
+      content: |
+        # Managed by Ansible (proxmox_host, memory_tidy)
+        [Unit]
+        Description=Weekly memory tidy at a quiet hour
+        [Timer]
+        OnCalendar={{ pve_memory_tidy_schedule }}
+        # A missed run (host off) waits for next week instead of running at boot.
+        Persistent=false
+        [Install]
+        WantedBy=timers.target
+  register: pve_memory_tidy_units
+  when: pve_memory_tidy_enabled | bool
+  tags: [kernel, memory_tidy]
+
+- name: "KERNEL: Enable memory-tidy timer"
+  ansible.builtin.systemd:
+    name: memory-tidy.timer
+    enabled: true
+    state: started
+    daemon_reload: "{{ pve_memory_tidy_units is changed }}"
+  when: pve_memory_tidy_enabled | bool
+  tags: [kernel, memory_tidy]
+
+# ---------------------------------------------------------------------------
 # 2. Disable Proxmox enterprise repo (avoids apt errors without subscription)
 #    Enable no-subscription community repo instead.
 # ---------------------------------------------------------------------------

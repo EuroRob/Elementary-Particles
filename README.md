@@ -4,7 +4,7 @@
 
 # Elementary Particles
 
-A homelab run as code for with self-hosted AI concierge for the family, all on hardware you own, with no cloud service needed for daily use. AI accelerates the particles, but you steer the flow.
+A homelab run as code with a self-hosted AI concierge for the family, all on hardware you own, with no cloud service needed for daily use. AI accelerates the particles, but you steer the flow.
 
 ## Built with
 
@@ -16,7 +16,7 @@ A homelab run as code for with self-hosted AI concierge for the family, all on h
 
 Run for the family: [Nextcloud](https://nextcloud.com), [Immich](https://immich.app), [Jellyfin](https://jellyfin.org),
 [Paperless-ngx](https://docs.paperless-ngx.com), [Home Assistant](https://www.home-assistant.io),
-[Frigate](https://frigate.video), [Outline](https://www.getoutline.com), [Tandoor](https://tandoor.dev),
+[Outline](https://www.getoutline.com), [Tandoor](https://tandoor.dev),
 [Firefly III](https://www.firefly-iii.org) and [WGER](https://wger.de). Licenses are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Why
@@ -27,10 +27,14 @@ becomes production. The longer story is in [why this exists](docs/guide/WHY.md).
 
 ## How it works
 
-Everything is an Elementary Particle, a small unit with one job, described by its own `service.yaml`. Tags decide what gets exposed, how it logs in and
-whether it is backed up. The rule for the AI is: **AI suggests, checks code, people decide.**
+Every service is a particle with one job. Bound to a VM, particles form an atom. Atoms bond into molecules: applications
+like Immich that span several services. And molecules make up the matter the family actually uses: photos, music, the
+home itself.
 
-- [The philosophy](docs/guide/PHILOSOPHY.md): particles, tags, one source of truth
+Services are described in a `service.yaml`, and its tags decide what gets exposed, how it logs in and whether it is
+backed up. The rule for the AI is: **AI suggests, checks code, people decide.**
+
+- [The philosophy](docs/guide/PHILOSOPHY.md): particles, atoms and molecules, tags, one source of truth
 - [Agents and checks](docs/guide/AGENTS_AND_CHECKS.md): what the agents may and may not touch, and how pull requests are checked
 - [A map of the repository](docs/guide/REPOSITORY_MAP.md)
 - [Using it, with an example](docs/guide/USING.md): one change from request to running service
@@ -38,7 +42,7 @@ whether it is backed up. The rule for the AI is: **AI suggests, checks code, peo
 - [Hardware and dependencies](docs/guide/REQUIREMENTS.md): what it takes to run it, from one host to three
 
 This is the public, sanitized edition of a homelab that runs every day. Names, domains and credentials are replaced; the structure,
-code and decisions are real. Claude Code was co-author of 447 of the 947 commits on the main branch
+code and decisions are real. Claude Code was co-author of 515 of the 1053 commits on the main branch
 (67 % since it started in July 2026). I decide what gets built and I review and merge every change.
 Measured results are in [agent metrics](docs/AGENT_METRICS.md).
 
@@ -46,11 +50,8 @@ Measured results are in [agent metrics](docs/AGENT_METRICS.md).
 
 This is a homelab that is hardened in the open, not a finished product.
 
-- **Some services trust the network.** The music studio API has no login of its own. Through the reverse proxy it sits behind single
-  sign-on, but its direct port on the VM answers without one, so anyone who can reach that port on the home network can upload files,
-  edit songs, start processing jobs and write to the songbook repository with a stored token. Per-port firewall rules are planned.
-- **n8n webhooks have no authentication.** About ten webhook nodes in [`n8n/workflows/`](n8n/workflows) accept unauthenticated
-  requests from the home network and the VPN, never from the internet. Header authentication is planned.
+- **Some services expect a trusted network.** Not every internal service has its own login. Before you run this, put those
+  services behind a firewall or add authentication, and do not treat your home network as safe by default.
 - **Agent sessions and the human share one Git identity today.** Agents never push to the main branch by rule. Giving them their
   own account so the host can enforce it is planned.
 - **GitHub Actions only runs the CLA check.** The pipeline is a Forgejo Actions workflow in `.forgejo/` and does not run on GitHub.

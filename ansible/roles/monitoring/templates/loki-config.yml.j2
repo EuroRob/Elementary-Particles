@@ -1,0 +1,83 @@
+# Loki on web-01 (added 2026-11-22). Plan: docs/LOGS_AND_WATCHDOG_PLAN.md (PR #117). Single binary, filesystem storage,
+# {{ loki_retention }} retention. Fed by Grafana Alloy on each host (Roles/alloy):
+# the systemd journal, kernel messages included. Alert rules in
+# /etc/loki/rules/fake/ (tenant "fake" = auth disabled) go to Alertmanager.
+#
+# No auth on the push API: anything on the LAN that can reach :{{ loki_port }} can
+# write log lines. Acceptable for phase 1 (internal VLANs only, nothing acts on
+# logs except alert rules); revisit if Loki gets exposed further.
+auth_enabled: false
+
+server:
+  http_listen_port: {{ loki_port }}
+  grpc_listen_port: 9096
+  log_level: warn
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /loki
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules-tmp
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+
+schema_config:
+  configs:
+    - from: 2026-11-01
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+limits_config:
+  retention_period: {{ loki_retention }}
+  ingestion_rate_mb: 8
+  ingestion_burst_size_mb: 16
+  max_query_lookback: {{ loki_retention }}
+  # Fit in the memory cap (plan: "Fitting Loki into 800 MB"): 2 queries at a
+  # time, 7 days per query, few streams per host.
+  max_query_parallelism: 2
+  max_query_length: 168h
+  max_global_streams_per_user: 3000
+  reject_old_samples: true
+  reject_old_samples_max_age: 168h
+  allow_structured_metadata: true
+  volume_enabled: true
+
+ingester:
+  chunk_target_size: 1048576   # about 1 MB, so little sits in memory
+  max_chunk_age: 1h
+  chunk_idle_period: 30m
+
+compactor:
+  working_directory: /loki/compactor
+  compaction_interval: 10m
+  retention_enabled: true
+  retention_delete_delay: 2h
+  delete_request_store: filesystem
+
+ruler:
+  storage:
+    type: local
+    local:
+      directory: /etc/loki/rules
+  rule_path: /loki/rules-tmp
+  alertmanager_url: http://alertmanager:{{ alertmanager_port }}
+  enable_api: true
+  evaluation_interval: 1m
+
+query_range:
+  results_cache:
+    cache:
+      embedded_cache:
+        enabled: true
+        max_size_mb: 64
+
+analytics:
+  reporting_enabled: false

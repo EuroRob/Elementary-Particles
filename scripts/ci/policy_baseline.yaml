@@ -1,0 +1,37 @@
+# Accepted policy debt. Fix the service, then delete its line. See policy.py.
+backup-declared:
+  applications/confluence: existing when the policy was introduced
+  applications/gitlab: existing when the policy was introduced
+  applications/jira: existing when the policy was introduced
+  infra/pve-01: existing when the policy was introduced
+  infra/pve-02: existing when the policy was introduced
+  infra/pve-03: existing when the policy was introduced
+  media/dl-01: existing when the policy was introduced
+  media/media-01: existing when the policy was introduced
+exposed-sensitive-auth:
+  applications/nextcloud: existing when the policy was introduced
+  applications/paperless-ngx: existing when the policy was introduced
+  applications/wger: existing when the policy was introduced
+  assistant/apple-health-bridge: existing when the policy was introduced
+  assistant/audio-analysis: existing when the policy was introduced
+  assistant/calendar-enhancement: existing when the policy was introduced
+  assistant/email-ingestor: existing when the policy was introduced
+  assistant/family-messaging: existing when the policy was introduced
+  assistant/fitness-dashboard: existing when the policy was introduced
+  assistant/guardrails: existing when the policy was introduced
+  assistant/habit-tracker: existing when the policy was introduced
+  assistant/home-assistant: existing when the policy was introduced
+  assistant/mood-wellness: existing when the policy was introduced
+  assistant/morning-briefing: existing when the policy was introduced
+  assistant/music-studio: existing when the policy was introduced
+  assistant/news-reader: existing when the policy was introduced
+  assistant/personal-chronicle: existing when the policy was introduced
+  assistant/proactive-intelligence: existing when the policy was introduced
+  assistant/relationship-tracker: existing when the policy was introduced
+  assistant/task-manager: existing when the policy was introduced
+  network/wireguard: existing when the policy was introduced
+  platform/authelia: existing when the policy was introduced
+sensitive-data-backed-up:
+  assistant/apple-health-bridge: existing when the policy was introduced
+  assistant/fitness-dashboard: existing when the policy was introduced
+  assistant/fitness-voice: existing when the policy was introduced

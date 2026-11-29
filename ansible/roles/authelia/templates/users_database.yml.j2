@@ -26,12 +26,12 @@ users:
     groups:
       - {{ _authelia_users_vault.secret.personal_groups | default('users') }}
 {% endif %}
-{% if _authelia_users_vault.secret.mama_username is defined %}
-  {{ _authelia_users_vault.secret.mama_username }}:
+{% if _authelia_users_vault.secret.user2_username is defined %}
+  {{ _authelia_users_vault.secret.user2_username }}:
     disabled: false
-    displayname: "{{ _authelia_users_vault.secret.mama_display_name | default(_authelia_users_vault.secret.mama_username) }}"
-    password: "{{ _authelia_users_vault.secret.mama_password_hash }}"
-    email: "{{ _authelia_users_vault.secret.mama_email | default('mama@' + base_domain) }}"
+    displayname: "{{ _authelia_users_vault.secret.user2_display_name | default(_authelia_users_vault.secret.user2_username) }}"
+    password: "{{ _authelia_users_vault.secret.user2_password_hash }}"
+    email: "{{ _authelia_users_vault.secret.user2_email | default('user2@' + base_domain) }}"
     groups:
-      - {{ _authelia_users_vault.secret.mama_groups | default('users') }}
+      - {{ _authelia_users_vault.secret.user2_groups | default('users') }}
 {% endif %}

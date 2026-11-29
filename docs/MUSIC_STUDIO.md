@@ -168,7 +168,7 @@ not baked into an image):
 ```bash
 # studio-01 since 2026-11-01 (was deploy_gpu.yml on gpu-01).
 set -a; source /opt/vault/.env; set +a
-cd IaC/Ansible
+cd ansible
 ansible-playbook -i inventory/services.yml playbooks/deploy_studio01.yml \
   --tags music_studio
 ```
@@ -284,7 +284,7 @@ Beets item ids are not stable (the 2026-09-04 full scan renumbered item 1 →
 1326) and paths move (NASTY → nas-02). Everything the musician platform
 attaches to a recording — chord/beat/section analysis, lyric alignment,
 song links — keys on `music.audio_files.id` instead. See
-`IaC/docs/MUSICIAN_PLATFORM.md` for the overall plan.
+`docs/MUSICIAN_PLATFORM.md` for the overall plan.
 
 - **Identity = xxh3_128 over the whole file, hex.** Identical to labcat's
   `consolidate.py full_hash()`, so the two indexes are directly comparable.
@@ -385,7 +385,7 @@ full blow-by-blow — this is the condensed version):
 ## Not yet built
 
 The musician platform (ChordPro song sheets, alphaTab tab/notation, Chordino /
-Sonic Visualiser analysis) is planned in `IaC/docs/MUSICIAN_PLATFORM.md` and
+Sonic Visualiser analysis) is planned in `docs/MUSICIAN_PLATFORM.md` and
 supersedes the audio-analysis / Basic Pitch / Demucs items below — those get
 built as part of its analysis worker, not separately.
 

@@ -57,7 +57,8 @@ OFFLINE_TESTS=(
   "$INT/test_mail_desk.py" "$INT/test_scout_contract.py" "$INT/test_scout_versions.py"
   "$INT/test_scout_worker.py" "$INT/test_scout_watchlist.py" "$INT/test_scout_dossier.py"
   "$INT/test_voice_profiles.py"
-  "$IAC/scripts/test_patch_notify.py" "$IAC/scripts/test_iot_watch_exporter.py"
+  "$IAC/scripts/test_patch_notify.py" "$IAC/scripts/test_iot_watch_exporter.py" "$IAC/scripts/test_ci_policy.py" "$IAC/public_export/test_export_public.py" "$IAC/scripts/test_plan_preview.py"
+  "$IAC/scripts/test_stale_branches.py"
 )
 
 in_list() { local x; for x in "${@:2}"; do [ "$x" = "$1" ] && return 0; done; return 1; }
@@ -170,6 +171,12 @@ if want tests; then
 fi
 
 # ---------------------------------------------------------------------------
+if want policy; then
+  step "Policy as code: backups, exposure and IoT isolation (scripts/ci/policy.py)"
+  python3 "$IAC/scripts/ci/policy.py" "$IAC" | sed 's/^/   /'
+  result "${PIPESTATUS[0]}"
+fi
+
 if want secrets; then
   step "Secrets: nothing new in the commits under review (gitleaks git)"
   if command -v gitleaks >/dev/null; then

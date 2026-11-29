@@ -1,6 +1,6 @@
 # =============================================================================
 #  music_beets_config.yaml — Beets configuration for Music Studio
-#  Elementary Particles: IaC/services/assistant/music-studio/
+#  Elementary Particles: services/assistant/music-studio/
 #
 #  Mount this file to /etc/beets/config.yaml inside the music-beets container.
 #  On first use, run: beet import /music/sessions

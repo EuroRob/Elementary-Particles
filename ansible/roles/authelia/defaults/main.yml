@@ -217,6 +217,23 @@ authelia_oidc_clients:
     scopes: [openid, profile, email]
     userinfo_signing_algorithm: none
     authorization_policy: one_factor
+  # Audiobookshelf (2026-11-22, jellyfin-01): web + mobile app log in through
+  # Authelia. ABS's openid-client authenticates with HTTP Basic at the token
+  # endpoint (client_secret_basic), the same gotcha as netbox/paperless/tandoor.
+  # groups: ABS maps Authelia group 'admins' to its admin role.
+  - id: audiobookshelf
+    description: "Audiobookshelf"
+    redirect_uris:
+      - "https://audiobooks.{{ base_domain }}/auth/openid/callback"
+      - "https://audiobooks.{{ base_domain }}/auth/openid/mobile-redirect"
+      # ABS serves under /audiobookshelf by default and builds its redirect URIs
+      # from the "subfolder for redirect URLs" setting, set to /audiobookshelf.
+      - "https://audiobooks.{{ base_domain }}/audiobookshelf/auth/openid/callback"
+      - "https://audiobooks.{{ base_domain }}/audiobookshelf/auth/openid/mobile-redirect"
+    scopes: [openid, profile, email, groups]
+    userinfo_signing_algorithm: none
+    client_auth_method: client_secret_basic
+    authorization_policy: one_factor
 
 # ── Access control rules ──────────────────────────────────────────────────────
 # Applied in order — first match wins.

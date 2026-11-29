@@ -123,7 +123,7 @@ Services:
 
 Each VM has a `service.yaml` file defining its characteristics:
 
-- **Location:** `IaC/services/{tier}/{service}/service.yaml`
+- **Location:** `services/{tier}/{service}/service.yaml`
 - **Contains:** Name, version, deployment resources, interfaces, dependencies, monitoring rules
 - **Used by:** Terraform (infrastructure), Ansible (configuration), n8n (orchestration)
 
@@ -200,7 +200,7 @@ deploy_elementary_particles.yml (master orchestrator)
 
 ### Ansible Roles
 
-Supporting roles in `ansible/Roles/`:
+Supporting roles in `ansible/roles/`:
 
 ```
 gpu/
@@ -529,7 +529,7 @@ psql -U postgres -d elementary_particles -c \
   "SELECT * FROM vms WHERE hostname = 'gpu-01';"
 
 # Retry registration
-python3 /home/n8n/wger/IaC/orchestration/netbox_deployment_sync.py --sync
+python3 /home/n8n/wger/orchestration/netbox_deployment_sync.py --sync
 ```
 
 ## Monitoring & Observability
@@ -660,10 +660,10 @@ done
 ## Files Reference
 
 ### Service Definitions
-- `IaC/services/compute/gpu/service.yaml`
-- `IaC/services/storage/nas/service.yaml`
-- `IaC/services/network/dns/service.yaml`
-- `IaC/services/search/elasticsearch/service.yaml`
+- `services/compute/gpu/service.yaml`
+- `services/storage/nas/service.yaml`
+- `services/network/dns/service.yaml`
+- `services/search/elasticsearch/service.yaml`
 
 ### Ansible Playbooks
 - `ansible/playbooks/deploy_gpu.yml`
@@ -673,20 +673,20 @@ done
 - `ansible/playbooks/deploy_elementary_particles.yml` (orchestrator)
 
 ### Ansible Roles
-- `ansible/Roles/gpu/`
-- `ansible/Roles/openmediavault/`
-- `ansible/Roles/pihole_dns/`
-- `ansible/Roles/elasticsearch/`
+- `ansible/roles/gpu/`
+- `ansible/roles/openmediavault/`
+- `ansible/roles/pihole_dns/`
+- `ansible/roles/elasticsearch/`
 
 ### Orchestration
-- `IaC/orchestration/elementary_particles_vm_deployment.yaml` (n8n workflow)
-- `IaC/orchestration/deploy_orchestrator.py` (execution engine)
-- `IaC/orchestration/sync_wrapper.js` (HTTP wrapper)
+- `orchestration/elementary_particles_vm_deployment.yaml` (n8n workflow)
+- `orchestration/deploy_orchestrator.py` (execution engine)
+- `orchestration/sync_wrapper.js` (HTTP wrapper)
 
 ### Documentation
-- `IaC/docs/DEPLOYMENT_GUIDE.md` (this file)
-- `IaC/IMPLEMENTATION_GUIDE.md` (overall system)
-- `IaC/SERVICE_ARCHITECTURE.md` (architecture overview)
+- `docs/DEPLOYMENT_GUIDE.md` (this file)
+- `IMPLEMENTATION_GUIDE.md` (overall system)
+- `SERVICE_ARCHITECTURE.md` (architecture overview)
 
 ## Support & Escalation
 

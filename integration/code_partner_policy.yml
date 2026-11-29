@@ -1,5 +1,5 @@
 # =============================================================================
-# code-partner guardrails (IaC/docs/CODE_PARTNER.md)
+# code-partner guardrails (docs/CODE_PARTNER.md)
 #
 # Read by code_partner.py at start. Every rule here is enforced in code, not by
 # asking the model: the model only ever *proposes*; applying, committing,

@@ -7,28 +7,28 @@ HashiCorp Vault KV v2, then verifies each write by reading back.
 
 Usage:
   # Normal run — write all secrets:
-  python3 IaC/vault_preflight.py
+  python3 vault_preflight.py
 
   # Use a different env file:
-  python3 IaC/vault_preflight.py --env-file /path/to/my.env
+  python3 vault_preflight.py --env-file /path/to/my.env
 
   # Check-only — verify existing Vault state without writing anything:
-  python3 IaC/vault_preflight.py --check-only
+  python3 vault_preflight.py --check-only
 
   # Write then securely delete the env file:
-  python3 IaC/vault_preflight.py --shred
+  python3 vault_preflight.py --shred
 
   # Dry-run — print what would be written, no Vault calls:
-  python3 IaC/vault_preflight.py --dry-run
+  python3 vault_preflight.py --dry-run
 
   # Limit to one section:
-  python3 IaC/vault_preflight.py --section proxmox
+  python3 vault_preflight.py --section proxmox
 
   # Verify IaC API + NetBox + Homepage are reachable after bootstrap:
-  python3 IaC/vault_preflight.py --check-api
+  python3 vault_preflight.py --check-api
 
   # Write secrets then automatically trigger sync_homepage + sync_netbox:
-  python3 IaC/vault_preflight.py --wire
+  python3 vault_preflight.py --wire
 
 Required environment variables (NOT in vault_seed.env):
   VAULT_ADDR       — e.g. http://vault.internal:8200
@@ -357,23 +357,20 @@ SECRET_MAP: dict[str, dict[str, tuple[str, bool, str]]] = {
     # back out per-request as the "wger_token" field. Add one field here per
     # profile that gets wger_token_env set in its integration/profiles/*.yaml.
     "wger/tokens": {
-        "papa_token": ("WGER_PAPA_TOKEN", False,
-                       "wger REST API token for the 'papa' profile (wger.home.example.org -> Settings -> API)"),
-        "mama_token": ("WGER_MAMA_TOKEN", False,
-                       "wger REST API token for the 'mama' profile"),
+        "user1_token": ("WGER_USER1_TOKEN", False,
+                       "wger REST API token for the 'user1' profile (wger.home.example.org -> Settings -> API)"),
+        "user2_token": ("WGER_USER2_TOKEN", False,
+                       "wger REST API token for the 'user2' profile"),
     },
 
-    # mama's wger login credentials — her Django user account was created
-    # 2026-08-19 via manage.py shell (no self-signup flow was used) since no
-    # wger account existed for her yet. She should log in and change this
-    # password from wger's own account settings whenever she wants to.
+    # Second profile's wger web login (account created for the person, not self-registered).
     "wger/accounts": {
-        "mama_username": ("WGER_MAMA_USERNAME", False, "wger login username for mama (currently 'mama')"),
-        "mama_password": ("WGER_MAMA_PASSWORD", False, "wger login password for mama — generated, not user-chosen; she should rotate it"),
+        "user2_username": ("WGER_USER2_USERNAME", False, "wger login username for user2 (currently 'user2')"),
+        "user2_password": ("WGER_USER2_PASSWORD", False, "wger login password for the 'user2' profile"),
     },
 
     # ── apple-health-bridge (Apple Health -> wger/health-fusion sync) ──────────
-    # See IaC/docs/APPLE_HEALTH_WGER_SYNC_ARCHITECTURE.md for the full design.
+    # See docs/APPLE_HEALTH_WGER_SYNC_ARCHITECTURE.md for the full design.
     "apple-health-bridge/webhook": {
         "secret": ("APPLE_HEALTH_BRIDGE_SECRET", True,
                    "Shared bearer token Health Auto Export's automations authenticate with — "
@@ -413,7 +410,7 @@ SECRET_MAP: dict[str, dict[str, tuple[str, bool, str]]] = {
     },
 
     # ── Restic backup client (all VMs) ─────────────────────────────────────────
-    # The Restic Ansible role (ansible/Roles/restic/) reads from:
+    # The Restic Ansible role (ansible/roles/restic/) reads from:
     #   secret/restic/primary  — MinIO S3 service account + restic repo password
     #   secret/restic/offsite  — Optional: IONOS/Backblaze S3 for offsite copy
     #

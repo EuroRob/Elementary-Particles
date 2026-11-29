@@ -1,4 +1,4 @@
-# music-analysis — Musician Platform phase 2 (IaC/docs/MUSICIAN_PLATFORM.md)
+# music-analysis — Musician Platform phase 2 (docs/MUSICIAN_PLATFORM.md)
 #
 # Vamp plugins for chord / beat / key / section analysis, built from source:
 # Debian (trixie) packages the Vamp SDK and vamp-simple-host but NOT
@@ -57,7 +57,7 @@ RUN apt-get update -qq && apt-get install -qq -y --no-install-recommends \
  && pip install --quiet --no-cache-dir asyncpg==0.30.0 httpx==0.27.2 numpy==2.2.6
 COPY --from=build /out/ /usr/local/lib/vamp/
 ENV VAMP_PATH=/usr/local/lib/vamp
-# numpy: studio_drift.py (24c/R24 click-drift analysis, IaC/docs/STUDIO_DRIFT.md), run on demand by
+# numpy: studio_drift.py (24c/R24 click-drift analysis, docs/STUDIO_DRIFT.md), run on demand by
 # /usr/local/bin/studio-drift with qm-vamp-plugins' onset detector.
 WORKDIR /app
 # vamp-simple-host --list-ids lists every plugin output it can load — the build

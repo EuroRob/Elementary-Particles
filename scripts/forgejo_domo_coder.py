@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Forgejo side of DOMO's code partner (IaC/docs/CODE_PARTNER.md, "Forgejo").
+Forgejo side of DOMO's code partner (docs/CODE_PARTNER.md, "Forgejo").
 
   1. bot user `domo-coder`: restricted (sees only repos it is added to), not admin
   2. collaborator on owner/GitOps with write (it pushes domo/* branches, opens PRs)

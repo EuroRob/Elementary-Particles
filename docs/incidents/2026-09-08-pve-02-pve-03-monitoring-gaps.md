@@ -5,7 +5,7 @@ ep_tier: platform
 ep_particle: pve-exporter
 belongs_to: "[[project_pve_monitoring]]"
 related_to:
-  - "IaC/Grafana/disk_space_hosts_vms.json"
+  - "Grafana/disk_space_hosts_vms.json"
 incident_date: "2026-09-08"
 severity: medium
 status: resolved for pve-02; pve-03 blocked on a missing WoL MAC

@@ -13,7 +13,7 @@
 #   3. The BKP-TM dock drive attached + mounted on nas-02 and rest-server active
 #      (the role reads each repo's guid from the live repository)
 #
-# Usage (from IaC/Ansible, as netops):
+# Usage (from ansible, as netops):
 #   set -a; source /opt/vault/.env; set +a
 #   ansible-playbook -i inventory/services.yml playbooks/deploy_backrest.yml
 #   ansible-playbook ... --tags backrest       # nas-02 only

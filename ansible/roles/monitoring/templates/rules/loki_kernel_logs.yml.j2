@@ -1,0 +1,71 @@
+{# Loki (LogQL) alert rules, added 2026-11-22. Evaluated by Loki's ruler, sent to
+   Alertmanager like the Prometheus rules. Input: the systemd journal shipped by
+   Alloy (Roles/alloy), labels host, unit, transport, level.
+   Why: VM stalls during the nightly backups (docs/incidents/2026-11-21-host-stalls-
+   pve-03-pve-02.md) were found only by reading guest journals by hand.
+   raw block: Alertmanager-style {{ $labels }} templating. #}
+{% raw %}
+groups:
+  - name: kernel-logs
+    rules:
+      # A VM whose vCPUs were not scheduled for 20+ s, or a host task stuck in D state.
+      - alert: KernelStallLogged
+        expr: |
+          sum by (host) (count_over_time({transport="kernel"}
+            |~ "soft lockup|rcu_(sched|preempt) (self-)?detected stall|detected stalls on CPUs|blocked for more than [0-9]+ seconds" [10m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Kernel stall messages on {{ $labels.host }}"
+          description: "{{ $value }} soft lockup / RCU stall / hung task lines in 10 min. If several VMs on one host show this at once, look at the host (backup window, memory, I/O). Grafana Explore: {host=\"{{ $labels.host }}\", transport=\"kernel\"}"
+
+      # Kernel crash: the 6.1.0-55 failures on pg-01 and VM 106 (2026-11-16..20).
+      # Not a bare "BUG: ": soft lockups log "watchdog: BUG: soft lockup" and are
+      # stalls (rule above), not crashes. Counted twice until 2026-11-22.
+      - alert: KernelCrashLogged
+        expr: |
+          sum by (host) (count_over_time({transport="kernel"}
+            |~ "Oops|kernel BUG at|BUG: unable to handle|NULL pointer dereference|general protection fault|Kernel panic" [10m])) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "Kernel crash messages on {{ $labels.host }}"
+          description: "Oops / BUG / NULL pointer in the kernel log: the host may hang soon or already is. docs/KERNEL_PROMOTION.md (Rollback). Grafana Explore: {host=\"{{ $labels.host }}\", transport=\"kernel\"}"
+
+      # The global OOM killer (not a container hitting its own memory limit:
+      # those are "Memory cgroup out of memory" and are expected for some
+      # containers, e.g. music-analysis on gpu-01).
+      - alert: KernelGlobalOomKill
+        expr: |
+          sum by (host) (count_over_time({transport="kernel"}
+            |~ "Out of memory: Killed process" !~ "Memory cgroup" [10m])) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "Global OOM kill on {{ $labels.host }}"
+          description: "The kernel ran out of memory and killed a process. Grafana Explore: {host=\"{{ $labels.host }}\", transport=\"kernel\"} |= \"Out of memory\""
+
+      # systemd gave up restarting a unit (restart loop hit StartLimitBurst).
+      - alert: SystemdUnitRestartLoop
+        expr: |
+          # PID 1 logs this line, so the journal's unit is init.scope: group by host.
+          sum by (host) (count_over_time({host=~".+"}
+            |= "Start request repeated too quickly" [15m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "systemd stopped restarting a unit on {{ $labels.host }}"
+          description: "\"Start request repeated too quickly\". Which unit: Grafana Explore {host=\"{{ $labels.host }}\"} |= \"repeated too quickly\", then systemctl status on the host."
+
+      # A service restarting over and over (n8n crash loop 2026-11-16) before
+      # systemd gives up: more than 5 automatic restarts in 15 minutes.
+      - alert: SystemdUnitRestarting
+        expr: |
+          sum by (host) (count_over_time({host=~".+"}
+            |= "Scheduled restart job, restart counter is at" [15m])) > 5
+        labels:
+          severity: warning
+        annotations:
+          summary: "A service keeps restarting on {{ $labels.host }}"
+          description: "{{ $value }} automatic restarts in 15 min. Which: Grafana Explore {host=\"{{ $labels.host }}\"} |= \"Scheduled restart job\""
+{% endraw %}

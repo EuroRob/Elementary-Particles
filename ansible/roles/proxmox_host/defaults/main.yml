@@ -243,6 +243,10 @@ pve_kernel_tweaks:
 # Default: auto-calculated as half RAM. Override here for tight hosts.
 pve_zfs_arc_max_gb: 0   # 0 = use ZFS default (do not set)
 
+# SPL objects per slab, written to /etc/modprobe.d/spl.conf (takes effect at the next reboot).
+# 0 = not managed (SPL default is 8). See tasks/zfs_storage.yml for why 1 on Linux 7.0 + ZFS < 2.4.5.
+pve_spl_kmem_cache_obj_per_slab: 0
+
 # Memory headroom (written to its own file, /etc/sysctl.d/90-memory-headroom.conf, so it can be
 # applied without touching the rest of pve_kernel_tweaks). Empty = file not managed.
 # Example: [{ key: "vm.watermark_scale_factor", value: "125" }, { key: "vm.min_free_kbytes", value: "1048576" }]
@@ -250,6 +254,11 @@ pve_memory_headroom_sysctls: []
 # Transparent hugepage defrag mode (/sys/kernel/mm/transparent_hugepage/defrag), via tmpfiles.d.
 # "" = not managed. "defer+madvise" avoids direct-compaction stalls on page fault.
 pve_thp_defrag: ""
+# Weekly memory tidy (files/memory_tidy.sh): off unless a host enables it.
+# Schedule: the quietest hour on pve-01 over 4 Sundays (2026-10/11): 16-18 Berlin,
+# CPU ~22%, disk ~15 MB/s (vs 350-570 MB/s in the 03:00 backup).
+pve_memory_tidy_enabled: false
+pve_memory_tidy_schedule: "Sun *-*-* 16:30:00 Europe/Berlin"
 
 # ---------------------------------------------------------------------------
 # Wake-on-LAN (for pve-02 and pve-03)

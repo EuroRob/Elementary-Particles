@@ -10,13 +10,13 @@ related_to:
   - "[[VM_SERVICE_INTEGRATION_GUIDE]]"
 ---
 
-# VM Elementary Particles - Deployment Architecture
+# VM Atoms - Deployment Architecture
 
-> **Mission:** Deploy VMs on Proxmox using the same atomic, composable, tag-driven approach as services. Each VM is an elementary particle with clearly defined interfaces, dependencies, and tier placement.
+> **Mission:** Deploy VMs on Proxmox using the same atomic, composable, tag-driven approach as services. Services are the elementary particles; each VM is an atom that binds them, with clearly defined interfaces, dependencies, and tier placement.
 
 ---
 
-## 🧬 Core Concepts: VM as Particle
+## 🧬 Core Concepts: VM as Atom
 
 ### 1. **VM Classification Hierarchy**
 
@@ -40,7 +40,7 @@ TIER-4 VMs: Specialized Workloads
   └─ GPU compute, ML training, analytics
 ```
 
-### 2. **VM Elementary Particle Definition**
+### 2. **VM Atom Definition**
 
 Each VM is defined by its manifest (`vm.yaml`):
 
@@ -315,7 +315,7 @@ metadata:
 
 ---
 
-## 📋 Atomic Units Within a VM
+## 📋 Particles Within an Atom
 
 Even a single VM can have multiple "roles":
 
@@ -418,7 +418,7 @@ SUCCESS: pg-01 ready for applications
 ## 📂 File Structure for VM Definition
 
 ```
-IaC/
+./
 ├── terraform/
 │   ├── modules/
 │   │   └── proxmox-vm/              # Generic VM module
@@ -475,7 +475,7 @@ IaC/
 
 ## 🎯 Key Takeaways
 
-1. **VM as Atomic Particle**: Just like services, VMs have:
+1. **VM as Atom**: Just like the services bound to it, a VM has:
    - Clear identity & tier placement
    - Dependencies (other VMs/services it needs)
    - Interfaces (what ports/protocols/networks)

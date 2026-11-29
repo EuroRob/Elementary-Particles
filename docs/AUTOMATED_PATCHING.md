@@ -18,7 +18,7 @@ the window is cleared so Pulse alerts show the real state.
 | Component | Where | Role in patching |
 |---|---|---|
 | **systemd timer** `patch-window.timer` | IaC VM, user `netops` (`systemctl --user`) | Fires 05:00 Europe/Berlin daily. `Persistent=false`: a missed window is skipped, never run late in the day. |
-| **`scripts/patch_window.sh`** | IaC VM (`IaC/scripts/`) | Orchestrator: loads Vault env, pins ansible-core, runs the VM pass then the container pass, writes logs and a summary. |
+| **`scripts/patch_window.sh`** | IaC VM (`scripts/`) | Orchestrator: loads Vault env, pins ansible-core, runs the VM pass then the container pass, writes logs and a summary. |
 | **`playbooks/rolling_update.yml`** | IaC VM | VM pass: queue → gate → snapshot → apt → health → commit / rollback. OS packages only. |
 | **`playbooks/container_update.yml`** + `tasks/container_stack_update.yml` | IaC VM | Container pass ("patch-conductor" v1): per opt-in compose stack, pull → update → validate → rollback. |
 | **`scripts/pulse_maintenance.py`** | IaC VM | Sets/clears Pulse maintenance windows for a host (agent + all its containers, or the VM) or one container. |
@@ -118,9 +118,9 @@ Since 2026-11-05:
   remediation and the rollback only run if the GPU still fails after that.
 - The rescue starts a rolled-back VM with `qm start --timeout 300`.
 
-pve-03's memory (2026-11-05): gpu-02 10 GB, web-02 4.5, nas-02 4, media-vm 3, immich-01 2.5,
-studio-01 2 (+3 GB swap file) = 26 GB of 31 GiB, with a 2 GiB ARC: all six run together,
-~3 GB left.
+pve-03's memory (2026-11-29, after the RAM swap to 64 GB): gpu-02 10 GB, nas-02 8, web-02 6,
+media-vm 5, immich-01 4, studio-01 2 (+3 GB swap file) = 35 GB of 62.7 GiB, with a 4 GiB ARC:
+about 20 GB left. (2026-11-05, at 32 GB: 26 GB of 31 GiB, 2 GiB ARC, ~3 GB left.)
 
 ## Before anything changes on a VM (since 2026-10-16)
 
@@ -271,8 +271,8 @@ systemctl --user stop patch-window.timer        # until next login/reboot of the
 systemctl --user disable --now patch-window.timer
 
 # Maintenance window by hand
-IaC/scripts/pulse_maintenance.py set web-02 --minutes 30 --reason "manual work"
-IaC/scripts/pulse_maintenance.py clear web-02
+scripts/pulse_maintenance.py set web-02 --minutes 30 --reason "manual work"
+scripts/pulse_maintenance.py clear web-02
 ```
 
 Adding a container stack: add it to `container_patch_stacks` for its host, then dry-run.

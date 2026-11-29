@@ -2,63 +2,44 @@
 <!--
   SCOPE HINTS — read the sub-directory CLAUDE.md for the task you are doing:
   Ansible work  → ansible/CLAUDE.md
-  Terraform work → IaC/Terraform/CLAUDE.md
-  OPNSense/FW   → ansible/Roles/opnsense/CLAUDE.md
-  Do NOT read IaC/docs/Iac_Chat*.md — those are conversation archives.
-  Do NOT read IaC/docs/ unless asked. Reference IaC/docs/ARCHITECTURE_INDEX.md instead.
+  Terraform work → terraform/CLAUDE.md
+  OPNSense/FW   → ansible/roles/opnsense/CLAUDE.md
+  Do NOT read docs/Iac_Chat*.md — those are conversation archives.
+  Do NOT read docs/ unless asked. Reference docs/ARCHITECTURE_INDEX.md instead.
 -->
 
 ## Security Guardrails — READ BEFORE ANY SECRET OPERATION
 These rules apply to every session. No exceptions, even in agent/autonomous mode.
 
 1. **Never print secret values to stdout — including hashes/digests of them.** When generating or handling passwords, tokens, keys, or client secrets: generate in a subshell, pipe directly to the destination, and never `echo`, `tee`, `cat`, `grep`, or `printenv` the raw value. This also covers a bcrypt/sha256 hash of a secret — treat it as sensitive too, not just the plaintext. Use `no_log: true` in all Ansible tasks that handle secrets. Before running any command that touches a secret path, ask "does this output include the actual secret bytes?" — if yes, redesign it: check length (`wc -c`, `length()`) instead of value, presence via `grep -c`, or a match via a script that prints only `MATCH`/`NO MATCH` (e.g. `bcrypt.checkpw(...)`) rather than the compared values. This has been violated multiple times in practice despite being written policy — treat it as a per-command discipline, not a rule to trust yourself to remember in the moment.
-2. **Never commit secrets.** Files in `IaC/secrets/`, `terraform.tfvars` (non-example), `.env` files — always gitignored. Before any `git add`, check `git status` for these file types.
+2. **Never commit secrets.** Files in `secrets/`, `terraform.tfvars` (non-example), `.env` files — always gitignored. Before any `git add`, check `git status` for these file types.
 3. **Shred temp files.** Any temp file written with secret content must be deleted with `shred -u` or `rm -f` immediately after use. Do not leave secrets in `/tmp/`.
 4. **Vault reads: redact on display.** When reading Vault paths to verify, show only key names, not values. Never log or print Vault token, role_id, secret_id, or any secret payload.
 5. **Source, don't export.** Use `set -a && source /opt/vault/.env && set +a` in a subshell. Never paste token values into commands shown to the user.
 6. **Confirm before seeding new Vault paths.** Before writing a new secret to Vault, state the path and key names (not values) and confirm it's the right path.
 7. **No secrets in CLAUDE.md or memory files.** These files may be committed. Store only paths and key names — never values.
 8. **Never remove entries from `/opt/vault/.env` on the user's behalf.** The user manages that file directly. When keys have been confirmed in Vault, inform the user which entries they can safely delete — but do not delete them. Accidental removal could silently break automation.
-9. **Never generate or export a WireGuard peer's `.conf` file, QR code, or any credential-bearing peer config** — this includes calling wg-easy's `/api/wireguard/client/.../configuration` or `/qrcode.svg` endpoints on the user's behalf, even when asked and even to fix a real problem (e.g. a stale AllowedIPs). Added 2026-09-03 after doing exactly this for a peer named "Papa_Mac" — sent via a private out-of-band channel (not printed in chat), but the user correctly flagged that the file itself is a live, complete network credential (private key + preshared key) regardless of delivery channel, equivalent to handing out an SSH private key. **Creating new peers and exporting/re-exporting existing peer configs is the end user's job**, done directly via the wg-easy admin UI (`http://10.10.10.5:51821` / `vpn.internal`). What Claude *can* still do: list/inspect peer state (name, enabled, AllowedIPs, handshake time) for diagnosis, and make server-side changes (AllowedIPs defaults in the wireguard role, DNS, firewall rules, admin password resets) — the line is specifically at generating or handling the peer credential file itself. If a peer's config is stale after a server-side fix, tell the user to re-fetch/re-scan it themselves — don't fetch it for them.
+9. **Never generate or export a WireGuard peer's `.conf` file, QR code, or any credential-bearing peer config** — this includes calling wg-easy's `/api/wireguard/client/.../configuration` or `/qrcode.svg` endpoints on the user's behalf, even when asked and even to fix a real problem (e.g. a stale AllowedIPs). Added 2026-09-03 after doing exactly this for a peer named "example-laptop" — sent via a private out-of-band channel (not printed in chat), but the user correctly flagged that the file itself is a live, complete network credential (private key + preshared key) regardless of delivery channel, equivalent to handing out an SSH private key. **Creating new peers and exporting/re-exporting existing peer configs is the end user's job**, done directly via the wg-easy admin UI (`http://10.10.10.5:51821` / `vpn.internal`). What Claude *can* still do: list/inspect peer state (name, enabled, AllowedIPs, handshake time) for diagnosis, and make server-side changes (AllowedIPs defaults in the wireguard role, DNS, firewall rules, admin password resets) — the line is specifically at generating or handling the peer credential file itself. If a peer's config is stale after a server-side fix, tell the user to re-fetch/re-scan it themselves — don't fetch it for them.
 10. **New or rotated credentials go to Vault — never to a file, not even a shredded scratch file, not even sent privately via SendUserFile.** Added 2026-09-04 after resetting the wg-easy admin password 4 times in one session (chasing unrelated Authelia/AllowedIPs/LAN-firewall issues that turned out not to be the password at all): the first 3 resets each got written to a local scratch file and delivered via SendUserFile, shredded locally right after — technically compliant with guardrail 1-3, but the user still ended up with 3 similarly-named files and no way to tell which was current. Reset #4 wrote the plaintext straight to `secret/vpn/wg-easy` → `admin_password` (a new key, alongside the existing `password_hash`) instead — one durable value, no ambiguity, nothing to shred. Going forward: pipe a generated credential directly into the Vault write, never through an intermediate file on disk at all if avoidable; if a file is briefly unavoidable, its content must never leave the local machine — hand the user the Vault path/key (per guardrail 6) and, if they need the raw value, the read command to fetch it themselves in their own terminal, not the value itself. This does not relax guardrail 9 (WireGuard peer `.conf`s specifically must not be generated at all, Vault or otherwise) — it governs bare credential values: passwords, tokens, API keys.
-11. **Never clone a real, identifiable person's voice without their explicit consent — public figure or not.** Added 2026-09-07 during Concierge voice-persona design, after the user floated cloning specific actors' voices (Hugh Grant, Jon Stewart) as a reference for a TTS persona. A voice is not a generic style — TTS voice-cloning tools (Chatterbox and similar) make lifting one from a few seconds of audio technically trivial, which is exactly why this needs to be a standing rule, not a case-by-case judgment call. What's fine: aiming for a *character* (warm/posh/charming; wry/deadpan) via an original synthetic voice, a self-recorded reference clip from someone who consents, or a licensed voice actor's commissioned session. What's not: a reference clip sampled from a real person's actual performance (a movie, a show, an interview) without their consent, regardless of technical ease or how "just for personal homelab use" it feels. See `IaC/docs/CONCIERGE_VOICE_PERSONAS.md` and `Ansible/Roles/gpu/files/chatterbox-voices/README.md` for where this is enforced in practice.
+11. **Never clone a real, identifiable person's voice without their explicit consent — public figure or not.** Added 2026-09-07 during Concierge voice-persona design, after the user floated cloning specific actors' voices (Hugh Grant, Jon Stewart) as a reference for a TTS persona. A voice is not a generic style — TTS voice-cloning tools (Chatterbox and similar) make lifting one from a few seconds of audio technically trivial, which is exactly why this needs to be a standing rule, not a case-by-case judgment call. What's fine: aiming for a *character* (warm/posh/charming; wry/deadpan) via an original synthetic voice, a self-recorded reference clip from someone who consents, or a licensed voice actor's commissioned session. What's not: a reference clip sampled from a real person's actual performance (a movie, a show, an interview) without their consent, regardless of technical ease or how "just for personal homelab use" it feels. See `docs/CONCIERGE_VOICE_PERSONAS.md` and `Ansible/Roles/gpu/files/chatterbox-voices/README.md` for where this is enforced in practice.
 
 ## Identity
 Elementary-particles homelab. Terraform + Ansible + HashiCorp Vault + n8n.
 All automation runs **from the IaC VM** (10.10.0.15 / vault.internal / iac.internal).
 
 ## Node Map
-| Host | IP | Role | Proxmox node |
-|---|---|---|---|
-| IaC VM | 10.10.0.15 | Vault + Terraform + Ansible + API server — **VM 103 ("Netsible") on pve-01**, not bare-metal (corrected 2026-09-13; never tracked as a managed VM anywhere until found during a monitoring gap investigation, see incident_iac_api_n8n_cascade_2026-09-13 memory) | pve-01 |
-| pve-01 | 10.10.0.11 | Primary Proxmox hypervisor | — |
-| pve-02 | 10.10.0.12 | Burst GPU (WoL-managed) | — |
-| pve-03 | 10.10.0.13 | Burst media (WoL-managed) — physical install in progress 2026-08-23 | — |
-| fw-01 | 10.10.10.1 | OPNSense firewall — manual install | pve-01 |
-| dns-01 | 10.10.30.10 | Pi-hole DNS | pve-01 |
-| vpn-01 | 10.10.10.5 | WireGuard + wg-easy | pve-01 |
-| nas-01 | 10.10.40.20 | OpenMediaVault — **VM 232 on pve-01**, not bare-metal (corrected 2026-08-10; 3x 6TB HDD passthrough for the ETBs ZFS pool) | pve-01 |
-| pg-01 | 10.10.40.10 | PostgreSQL 15 primary | pve-01 |
-| web-01 | 10.10.30.20 | Traefik + n8n + Grafana + NetBox | pve-01 |
-| git-01 | 10.10.30.31 | Forgejo (git host, port 3000) — cut over from GitLab CE 2026-07-29 | pve-01 |
-| git-01-gitlab-decommissioned | 10.10.30.30 | **DECOMMISSIONED** — old GitLab CE, orphaned (still running, no longer routed); Pi-hole hostname already renamed | pve-01 |
-| web-02 | 10.10.30.11 | Jira + Confluence | pve-01 |
-| gpu-01 | 10.10.30.50 | Ollama + Open-WebUI + YOLO | pve-01 |
-| gpu-02 | 10.10.30.51 | Ollama burst (WoL) | pve-02 |
-| media-vm | 10.10.50.10 | Jellyfin | pve-03 |
+The author's own node map is not published. `ansible/inventory/services.yml` is a small example
+of the same structure; this table shows the layout it follows. Replace it with your own hosts.
 
-> **pve-01 = pve-01, pve-02 = pve-02, pve-03 = pve-03** — same physical hosts; Proxmox
-> was installed with hostnames "pve-01"/"pve-02"/"pve-03" respectively. The `pve-0N`
-> form is only the Ansible/Terraform inventory alias (host_vars filename,
-> inventory key, WoL target) — it is NOT the real Proxmox node name and must
-> never be passed as `proxmox_node:`/`node_name` to the API or to Terraform.
-> **Known pre-existing exception, not yet fixed**: `services.yml`'s
-> `proxmox_hosts.pve-02` entry and Terraform `envs/gpu-02/variables.tf` both
-> still default `proxmox_node` to the literal string `"pve-02"` instead of
-> `"pve-02"` — gpu-02 currently only works because its `terraform.tfvars`
-> overrides it correctly. Worth fixing the same way pve-03/pve-03 was fixed here,
-> but out of scope for this change since gpu-02 is live — flag before touching.
-> IaC VM and pve-01 will move to VLAN10 (10.10.10.15 / 10.10.10.11) after MGMT VLAN migration.
+| Host | VLAN | Role |
+|---|---|---|
+| fw-01 | 10 | OPNsense firewall, managed over its API |
+| iac-vm | 10 | Control node: Vault, Terraform, Ansible, iac-api |
+| dns-01 | 30 | Pi-hole DNS |
+| pg-01 | 40 | PostgreSQL |
+| web-01 | 30 | Traefik, Authelia, n8n, monitoring |
+| git-01 | 30 | Forgejo |
+| gpu-01 | 30 | Ollama and agent services |
 
 ## DNS (Pi-hole local records — add after Layer 1)
 ```
@@ -68,14 +49,17 @@ iac.internal    → 10.10.0.15
 Before dns-01 exists: `echo "10.10.0.15  vault.internal  iac.internal" >> /etc/hosts` on IaC VM.
 
 ## VLAN Scheme
-| VLAN | Subnet | Purpose |
-|---|---|---|
-| 10 | 10.10.10.0/24 | Management (fw-01, vpn-01; future: IaC VM + pve-01) |
-| 20 | 10.10.20.0/24 | IoT (isolated) |
-| 30 | 10.10.30.0/24 | Services (VMs: dns, web, git, gpu, apps) |
-| 40 | 10.10.40.0/24 | Storage (nas-01, pg-01) |
-| 50 | 10.10.50.0/24 | Media |
-| 99 | — | WAN/DMZ (OPNSense vtnet0) |
+| VLAN | Purpose |
+|---|---|
+| 10 | Management |
+| 20 | IoT (isolated) |
+| 30 | Services |
+| 40 | Storage |
+| 50 | Guest (isolated) |
+| 60 | VPN egress |
+| 99 | WAN/DMZ |
+
+The subnet for VLAN N is 10.10.N.0/24 in the examples. Use your own.
 
 ## Deployment Layers
 | Layer | What | How |
@@ -92,7 +76,7 @@ Before dns-01 exists: `echo "10.10.0.15  vault.internal  iac.internal" >> /etc/h
 
 ```bash
 # Layers 1-4 (from IaC VM, before n8n exists)
-bash IaC/bootstrap.sh
+bash bootstrap.sh
 
 # Layers 5-8 (after web-01 is up)
 curl -X POST http://10.10.30.20:5678/webhook/deploy-stack \
@@ -102,7 +86,7 @@ curl -X POST http://10.10.30.20:5678/webhook/deploy-stack \
 
 ## IaC VM Directory Layout
 ```
-IaC/
+./
   CLAUDE.md                   ← you are here
   bootstrap.sh                # Layers 1-4 sequential deploy
   vault_preflight.py          # Seed + verify Vault (run before bootstrap.sh)
@@ -111,9 +95,9 @@ IaC/
   iac-api.service             # systemd unit for api_server.py
   secrets/
     vault_seed.env.example    # Template — copy to vault_seed.env, fill, then run preflight
-  Terraform/
+  terraform/
     envs/                     # One subdir per VM: opnsense/ dns-01/ vpn/ pg-01/ web-01/ git-01/ web-02/ ...
-  Ansible/
+  ansible/
     ansible.cfg               # inventory = inventory/services.yml
     inventory/
       services.yml            # SINGLE SOURCE OF TRUTH — all hosts, IPs, vars
@@ -138,14 +122,14 @@ export TF_VAR_role_id=<role-id>
 export TF_VAR_secret_id=<secret-id>
 
 # Seed Vault from vault_seed.env
-python3 IaC/vault_preflight.py
-python3 IaC/vault_preflight.py --check-only    # verify without writing
-python3 IaC/vault_preflight.py --shred         # secure-delete vault_seed.env after seeding
+python3 vault_preflight.py
+python3 vault_preflight.py --check-only    # verify without writing
+python3 vault_preflight.py --shred         # secure-delete vault_seed.env after seeding
 
 # Bootstrap layers 1-4
-bash IaC/bootstrap.sh
-bash IaC/bootstrap.sh --start-layer 3         # resume from layer 3
-bash IaC/bootstrap.sh --dry-run               # plan only
+bash bootstrap.sh
+bash bootstrap.sh --start-layer 3         # resume from layer 3
+bash bootstrap.sh --dry-run               # plan only
 
 # Ansible — run one host/tag
 ansible-playbook -i ansible/inventory/services.yml \
@@ -156,7 +140,7 @@ ansible-playbook -i ansible/inventory/services.yml \
 ansible-playbook ... --check --diff
 
 # Terraform — one env
-cd IaC/Terraform/envs/<env>
+cd terraform/envs/<env>
 terraform init && terraform plan
 terraform apply -auto-approve
 
@@ -185,7 +169,7 @@ curl -sf -X POST -H "X-Vault-Token: $VAULT_TOKEN" -H "Content-Type: application/
 - All secrets in Vault KV v2 (`secret/` mount). Never in git.
 - Auth: Token — `VAULT_TOKEN` from `/opt/vault/.env`. Ansible/Terraform also use AppRole.
 - Vault container on IaC VM. `VAULT_ADDR` from `/opt/vault/.env` (typically `http://127.0.0.1:8200`).
-- Seed file: `IaC/secrets/vault_seed.env` (gitignored). Template: `vault_seed.env.example`.
+- Seed file: `secrets/vault_seed.env` (gitignored). Template: `vault_seed.env.example`.
 - After seeding, run `--shred` to delete the plaintext file.
 
 ### Vault curl patterns (only supported access method)
@@ -222,6 +206,13 @@ FIELD=$(curl -sf -H "X-Vault-Token: $VAULT_TOKEN" \
 - **Every PR fills `.forgejo/PULL_REQUEST_TEMPLATE.md`** (what changed, what ran, known risks, what needs
   a human look) and must have the `checks` job green. Run `scripts/ci/check.sh` locally before opening
   one; it is the same script CI runs (runner on code-01, role `forgejo_runner`).
+- **PRs opened through the API need the template sections written out.** The template only pre-fills
+  in the Forgejo web UI; a PR created with `POST /repos/.../pulls` starts empty. Every PR body has all four
+  headings: `## What changed`, `## What ran`, `## Known risks`, `## Needs a human look`. This applies in
+  every repo on git.home.example.org, not only GitOps. **`## Needs a human look` is never left out** (owner, 2026-11-21,
+  after it went missing from #108-#109): it names the decisions only owner can make and the lines he should
+  read closely, in plain words. Model: #98, "Whether the catalog and field ingest should stay public, or the
+  whole music studio suite should be held." If there is truly nothing, say why.
 - **Agents never push to master; owner, the human, may** (2026-11-16, his rule). An agent works on a branch and opens a
   PR with the `checks` job green; owner merges it, or pushes to master himself when he chooses (a README line,
   a hotfix). Forgejo's branch protection allows only the account `owner` to push or merge. Caveat, stated plainly:
@@ -398,11 +389,11 @@ of truth; the snapshot is a sanitized copy.
 | Task | Read this file |
 |---|---|
 | Ansible plays, roles, inventory | `ansible/CLAUDE.md` |
-| Terraform envs, modules, state | `IaC/Terraform/CLAUDE.md` |
-| OPNSense firewall, NordLynx | `ansible/Roles/opnsense/CLAUDE.md` |
-| Bootstrap layer-by-layer debug | `IaC/bootstrap.sh` lines 1-50 (header) only |
-| Architecture deep-dive | `IaC/docs/ARCHITECTURE_INDEX.md` |
-| Vault secret map | `IaC/vault_preflight.py` `SECRET_MAP` dict |
+| Terraform envs, modules, state | `terraform/CLAUDE.md` |
+| OPNSense firewall, NordLynx | `ansible/roles/opnsense/CLAUDE.md` |
+| Bootstrap layer-by-layer debug | `bootstrap.sh` lines 1-50 (header) only |
+| Architecture deep-dive | `docs/ARCHITECTURE_INDEX.md` |
+| Vault secret map | `vault_preflight.py` `SECRET_MAP` dict |
 
 ---
 
@@ -456,7 +447,7 @@ claude login
 
 # 3. Verify
 claude --version
-claude "what files are in IaC/?" --print   # non-interactive test
+claude "what files are in terraform/?" --print   # non-interactive test
 ```
 
 ---
@@ -467,9 +458,9 @@ claude "what files are in IaC/?" --print   # non-interactive test
 # On IaC VM terminal (via VS Code Remote SSH terminal pane):
 
 # Change to repo root or a specific sub-layer
-cd ~/repo/IaC                       # loads IaC/CLAUDE.md
-cd ~/repo/IaC/Ansible               # loads IaC/CLAUDE.md + ansible/CLAUDE.md
-cd ~/repo/IaC/Ansible/Roles/opnsense # loads all three CLAUDE.md files up the tree
+cd ~/repo                       # loads CLAUDE.md
+cd ~/repo/ansible               # loads CLAUDE.md + ansible/CLAUDE.md
+cd ~/repo/ansible/roles/opnsense # loads all three CLAUDE.md files up the tree
 
 # Start Claude Code interactive session
 claude
@@ -504,7 +495,7 @@ claude "resume bootstrap from layer 3 — pg-01 failed, show me the error"
 
 5. **Reference sub-context files by name** to pre-scope Claude's attention:
    ```
-   "Using ansible/Roles/opnsense/CLAUDE.md as context, add a firewall rule to VLAN30..."
+   "Using ansible/roles/opnsense/CLAUDE.md as context, add a firewall rule to VLAN30..."
    ```
 
 ---
@@ -515,11 +506,10 @@ Claude Code walks **from cwd upward to the git root** and reads every `CLAUDE.md
 
 | cwd | Files loaded |
 |---|---|
-| `~/repo` | `IaC/CLAUDE.md` (none at root level) |
-| `~/repo/IaC` | `IaC/CLAUDE.md` |
-| `~/repo/IaC/Ansible` | `IaC/CLAUDE.md` + `ansible/CLAUDE.md` |
-| `~/repo/IaC/Ansible/Roles/opnsense` | `IaC/CLAUDE.md` + `ansible/CLAUDE.md` + `ansible/Roles/opnsense/CLAUDE.md` |
-| `~/repo/IaC/Terraform/envs/pg-01` | `IaC/CLAUDE.md` + `IaC/Terraform/CLAUDE.md` |
+| `~/repo` | `CLAUDE.md` |
+| `~/repo/ansible` | `CLAUDE.md` + `ansible/CLAUDE.md` |
+| `~/repo/ansible/roles/opnsense` | `CLAUDE.md` + `ansible/CLAUDE.md` + `ansible/roles/opnsense/CLAUDE.md` |
+| `~/repo/terraform/envs/pg-01` | `CLAUDE.md` + `terraform/CLAUDE.md` |
 
 Total context loaded at the deepest path ≈ 3 focused files (~15 KB) instead of scanning 1.4 MB of docs.
 
@@ -527,7 +517,7 @@ Total context loaded at the deepest path ≈ 3 focused files (~15 KB) instead of
 
 ### `.claude/settings.json` (already committed at repo root)
 The `.claude/settings.json` file at the repo root tells Claude Code to **never index**:
-- `IaC/docs/Iac_Chat*.md` (843 KB of conversation archives)
-- `docs/`, `wger/`, `extras/`, `logs/`, `IaC/Grafana/`, `IaC/n8n/`, `IaC/netbox/`
+- `docs/Iac_Chat*.md` (843 KB of conversation archives)
+- `docs/`, `wger/`, `extras/`, `logs/`, `Grafana/`, `n8n/`, `netbox/`
 
 This applies automatically to every session — no manual flag needed.

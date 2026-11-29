@@ -1,5 +1,5 @@
 # =============================================================================
-# Vault lanes -- who may READ which secret (IaC/docs/AGENT_ACCESS_LANES.md)
+# Vault lanes -- who may READ which secret (docs/AGENT_ACCESS_LANES.md)
 #
 # Every top-level path under secret/ is in exactly one lane. scripts/vault_lanes.py
 # --check fails when Vault has a path this file doesn't name, so a new secret

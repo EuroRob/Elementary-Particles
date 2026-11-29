@@ -2,7 +2,7 @@
 # =============================================================================
 # Playbook: deploy_code01.yml
 # code-01 (VM 252 on pve-01, 10.10.30.32) -- DOMO's code partner.
-# Design: IaC/docs/CODE_PARTNER.md
+# Design: docs/CODE_PARTNER.md
 #
 # Prerequisites (CODE_PARTNER.md, "Deploy"):
 #   1. terraform apply in Terraform/envs/code-01/

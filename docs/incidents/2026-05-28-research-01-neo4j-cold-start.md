@@ -50,7 +50,7 @@ healthcheck:
   start_period: 120s    # was 60s — extended for plugin download on cold start
 ```
 
-Also documented in `IaC/services/research/research-01/docker-compose.yml`.
+Also documented in `services/research/research-01/docker-compose.yml`.
 
 ## Prevention
 

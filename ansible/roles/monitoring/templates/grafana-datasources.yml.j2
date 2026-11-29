@@ -7,3 +7,9 @@ datasources:
     url: "http://prometheus:{{ prometheus_port }}"
     isDefault: true
     editable: false
+
+  - name: Loki
+    type: loki
+    access: proxy
+    url: "http://loki:{{ loki_port }}"
+    editable: false

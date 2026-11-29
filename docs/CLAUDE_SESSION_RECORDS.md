@@ -31,7 +31,7 @@ there). That is why the archive is root-only, and why records never include tool
 
 `claude-session-records.timer` (user unit, 01:30 Europe/Berlin -- before vzdump 03:00 and the
 05:00 patch window, after the 22:00 wind-down that uses gpu01-primary) ->
-`IaC/scripts/claude-session-records.sh`:
+`scripts/claude-session-records.sh`:
 
 1. `rsync` to nas-02 with `--chmod=D0700,F0600 --chown=root:root`, never `--delete`.
 2. `claude_session_records.py` -- parses each transcript and writes the record (prompts, replies,
@@ -55,7 +55,7 @@ Install / reinstall:
 
 ```bash
 git -C ~/GitLab/GitOps worktree add --detach ~/GitLab/GitOps-nightly origin/master   # once
-cp IaC/scripts/claude-session-records{,-alert}.service IaC/scripts/claude-session-records.timer ~/.config/systemd/user/
+cp scripts/claude-session-records{,-alert}.service scripts/claude-session-records.timer ~/.config/systemd/user/
 systemctl --user daemon-reload && systemctl --user enable --now claude-session-records.timer
 systemctl --user start claude-session-records.service   # run now; journalctl --user -u claude-session-records
 ```

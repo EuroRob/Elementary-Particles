@@ -1,0 +1,70 @@
+---
+# =============================================================================
+# Role: monitoring -- loki.yml (2026-11-22)
+# Loki on web-01: journal logs pushed by Grafana Alloy (Roles/alloy), LogQL
+# alert rules (templates/rules/loki_kernel_logs.yml.j2) sent to Alertmanager,
+# Grafana datasource "Loki". 14 days, filesystem storage, 512 MB cap.
+# Deploy alone: playbooks/deploy_loki.yml. Also part of the full role.
+# =============================================================================
+
+- name: "[loki] Directories"
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner | default('root') }}"
+    group: "{{ item.owner | default('root') }}"
+    mode: "0755"
+  loop:
+    - { path: "{{ monitoring_compose_dir }}/loki-project" }
+    - { path: "{{ loki_rules_dir }}/fake" }          # tenant "fake" = auth disabled
+    - { path: "{{ loki_data_dir }}", owner: "10001" }  # the image's loki user
+
+- name: "[loki] Config"
+  ansible.builtin.template:
+    src: loki-config.yml.j2
+    dest: "{{ monitoring_compose_dir }}/loki-config.yml"
+    mode: "0644"
+  notify: restart loki
+
+- name: "[loki] Alert rules (kernel stalls, global OOM, restart loops)"
+  ansible.builtin.template:
+    src: rules/loki_kernel_logs.yml.j2
+    dest: "{{ loki_rules_dir }}/fake/kernel_logs.yml"
+    mode: "0644"
+  notify: restart loki
+
+- name: "[loki] Compose file"
+  ansible.builtin.template:
+    src: loki-compose.yml.j2
+    dest: "{{ monitoring_compose_dir }}/loki-project/docker-compose.yml"
+    mode: "0644"
+
+- name: "[loki] Start"
+  community.docker.docker_compose_v2:
+    project_src: "{{ monitoring_compose_dir }}/loki-project"
+    state: present
+    pull: missing
+
+- name: "[loki] Wait until ready"
+  ansible.builtin.uri:
+    url: "http://localhost:{{ loki_port }}/ready"
+    status_code: 200
+  register: _loki_ready
+  retries: 30
+  delay: 5
+  until: _loki_ready.status == 200
+
+- name: "[loki] Grafana datasource (same file as the main role writes)"
+  ansible.builtin.template:
+    src: grafana-datasources.yml.j2
+    dest: "{{ monitoring_compose_dir }}/grafana/provisioning/datasources/prometheus.yml"
+    mode: "0644"
+  notify: restart grafana
+
+- name: "[loki] Homelab logs dashboard (Grafana re-reads the provider path every 60 s)"
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../Grafana/homelab_logs.json"
+    dest: "{{ grafana_data_dir }}/dashboards/homelab_logs.json"
+    owner: "472"
+    group: "472"
+    mode: "0644"

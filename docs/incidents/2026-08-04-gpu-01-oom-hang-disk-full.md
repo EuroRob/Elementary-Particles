@@ -52,7 +52,7 @@ Two separate, compounding problems, both on gpu-01:
    contributed to instability beyond just the voice pipeline.
 
 Also discovered during triage: this `scsi0` disk was **never declared in
-Terraform at all** — `IaC/Terraform/envs/gpu-01/main.tf` only ever declared
+Terraform at all** — `terraform/envs/gpu-01/main.tf` only ever declared
 one disk (`virtio0`, the 500GB `/var/lib/ollama` data disk on `zfs-nvme`).
 The 20GB boot disk was pure out-of-band drift since the VM's creation.
 Additionally, `node_exporter` was not installed anywhere on gpu-01 (or, it
